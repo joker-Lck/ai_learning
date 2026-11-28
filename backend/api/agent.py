@@ -4,6 +4,7 @@
 """
 import asyncio
 import json
+import threading
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile
@@ -32,9 +33,13 @@ profile_agent = ProfileAgent()
 path_agent = PathAgent()
 assessment_agent = AssessmentAgent()
 
+# 后台正在生成学习路径的用户，防止同一用户重复触发
+_path_generating: set[int] = set()
+_path_generating_lock = threading.Lock()
+
 
 @router.post("/build-profile", response_model=BaseResponse)
-async def build_student_profile(
+def build_student_profile(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user)  # 允许guest用户
 ):
@@ -69,7 +74,7 @@ async def build_student_profile(
 
 
 @router.get("/get-profile", response_model=BaseResponse)
-async def get_student_profile(user: dict = Depends(require_auth)):
+def get_student_profile(user: dict = Depends(require_auth)):
     """获取当前用户的学生画像"""
     try:
         user_id = user["id"]
@@ -90,7 +95,7 @@ async def get_student_profile(user: dict = Depends(require_auth)):
 
 
 @router.post("/update-profile-field", response_model=BaseResponse)
-async def update_profile_field(
+def update_profile_field(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -106,7 +111,7 @@ async def update_profile_field(
 
 
 @router.post("/evaluate-profile", response_model=BaseResponse)
-async def evaluate_profile_with_ai(user: dict = Depends(require_auth)):
+def evaluate_profile_with_ai(user: dict = Depends(require_auth)):
     """AI 评定学生画像 — 基于使用数据动态评估 6 维度分数"""
     try:
         user_id = user["id"]
@@ -238,7 +243,7 @@ async def evaluate_profile_with_ai(user: dict = Depends(require_auth)):
 
 
 @router.post("/generate-resources", response_model=BaseResponse)
-async def generate_learning_resources(
+def generate_learning_resources(
     input_data: GenerateResourcesRequest,
     user: dict = Depends(get_current_user)  # 允许guest用户
 ):
@@ -300,7 +305,7 @@ async def generate_learning_resources(
 
 
 @router.post("/plan-path", response_model=BaseResponse)
-async def plan_learning_path(
+def plan_learning_path(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user)  # 允许guest用户
 ):
@@ -339,7 +344,7 @@ async def plan_learning_path(
 
 
 @router.post("/tutor")
-async def tutor_query(
+def tutor_query(
     input_data: TutorQueryRequest,
     user: dict = Depends(get_current_user)
 ):
@@ -410,7 +415,7 @@ async def tutor_query(
 
 
 @router.get("/knowledge-map")
-async def get_knowledge_map(
+def get_knowledge_map(
     user: dict = Depends(get_current_user)
 ):
     """获取用户知识图谱"""
@@ -424,7 +429,7 @@ async def get_knowledge_map(
 
 
 @router.get("/learning-recommendations")
-async def get_learning_recommendations(
+def get_learning_recommendations(
     subject: str | None = Query(None),
     user: dict = Depends(get_current_user)
 ):
@@ -439,7 +444,7 @@ async def get_learning_recommendations(
 
 
 @router.get("/auto-learning-path")
-async def get_auto_learning_path(
+def get_auto_learning_path(
     user: dict = Depends(get_current_user)
 ):
     """
@@ -503,36 +508,39 @@ async def get_auto_learning_path(
         except Exception:
             pass
 
-        # 获取学生画像，提取薄弱点作为学习目标
-        from services.profile_agent import ProfileAgent
-        profile_agent_inst = ProfileAgent()
-        profile_result = profile_agent_inst.get_or_build_profile(user_id)
-        profile = profile_result.get("profile", {})
-        weak_points = profile.get("weak_points", [])
-        learning_goal = weak_points[0] if weak_points else "综合提升"
+        # 没有今日路径 → 后台生成，立即返回。
+        # 生成要调 LLM（实测 3 分钟以上），同步等待会被网关掐断成 502，
+        # 工作台也就一直拿不到数据。
+        def _generate():
+            try:
+                profile_result = ProfileAgent().get_or_build_profile(user_id)
+                profile = profile_result.get("profile", {})
+                weak_points = profile.get("weak_points", [])
+                learning_goal = weak_points[0] if weak_points else "综合提升"
+                PathAgent().plan_path(user_id, {
+                    "profile": profile,
+                    "resources": [],
+                    "learning_goal": learning_goal,
+                })
+                info(f"学习路径后台生成完成: user={user_id}")
+            except Exception as e:
+                error(f"后台生成学习路径失败: {e!s}")
+            finally:
+                with _path_generating_lock:
+                    _path_generating.discard(user_id)
 
-        # 使用 path_agent 自动生成
-        from services.path_agent import PathAgent
-        pa = PathAgent()
-        input_data = {
-            "profile": profile,
-            "resources": [],
-            "learning_goal": learning_goal,
+        with _path_generating_lock:
+            already = user_id in _path_generating
+            if not already:
+                _path_generating.add(user_id)
+        if not already:
+            threading.Thread(target=_generate, daemon=True).start()
+
+        return {
+            "success": True,
+            "data": {"path": None, "generating": True},
+            "message": "学习路径生成中，请稍后刷新",
         }
-        result = pa.plan_path(user_id, input_data)
-
-        if result.get("success"):
-            path = result.get("path", {})
-            return {
-                "success": True,
-                "data": {
-                    "path": path,
-                    "path_id": result.get("path_id"),
-                    "auto_generated": True,
-                },
-            }
-        else:
-            return {"success": False, "data": None, "message": result.get("message", "生成失败")}
 
     except Exception as e:
         error(f"自动生成学习路径失败: {e!s}")
@@ -540,7 +548,7 @@ async def get_auto_learning_path(
 
 
 @router.post("/memory/maintenance")
-async def apply_memory_maintenance(
+def apply_memory_maintenance(
     user: dict = Depends(require_auth)
 ):
     """应用记忆维护（遗忘曲线、清理等）"""
@@ -554,7 +562,7 @@ async def apply_memory_maintenance(
 
 
 @router.post("/assess", response_model=BaseResponse)
-async def assess_learning(
+def assess_learning(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user)  # 允许guest用户
 ):
@@ -610,7 +618,7 @@ async def assess_learning(
 
 
 @router.get("/latest-assessment", response_model=BaseResponse)
-async def get_latest_assessment(user: dict = Depends(require_auth)):
+def get_latest_assessment(user: dict = Depends(require_auth)):
     """获取最新学习评估 — 基于问答/课程表/成绩/错题综合分析"""
     try:
         user_id = user["id"]
@@ -778,7 +786,7 @@ async def get_latest_assessment(user: dict = Depends(require_auth)):
 
 
 @router.post("/comprehensive-plan", response_model=BaseResponse)
-async def comprehensive_learning_plan(
+def comprehensive_learning_plan(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth)
 ):
@@ -815,7 +823,7 @@ async def comprehensive_learning_plan(
 
 
 @router.post("/update-path-progress", response_model=BaseResponse)
-async def update_path_progress(
+def update_path_progress(
     path_id: int = Body(...),
     completed_step: int = Body(...),
     user: dict = Depends(require_auth)
@@ -837,7 +845,7 @@ async def update_path_progress(
 
 
 @router.post("/update-profile-from-learning", response_model=BaseResponse)
-async def update_profile_from_learning(
+def update_profile_from_learning(
     learning_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth)
 ):
@@ -858,7 +866,7 @@ async def update_profile_from_learning(
 
 
 @router.post("/export-resource", response_model=BaseResponse)
-async def export_resource_file(
+def export_resource_file(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user)  # 允许guest用户
 ):
@@ -917,7 +925,7 @@ async def export_resource_file(
 # ==================== 学习资源管理库 ====================
 
 @router.post("/save-resource", response_model=BaseResponse)
-async def save_resource(
+def save_resource(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user)
 ):
@@ -977,7 +985,7 @@ async def save_resource(
 
 
 @router.get("/list-resources", response_model=BaseResponse)
-async def list_resources(
+def list_resources(
     resource_type: str = Query("", description="资源类型筛选"),
     subject: str = Query("", description="学科筛选"),
     limit: int = Query(50, ge=1, le=200),
@@ -1055,7 +1063,7 @@ async def list_resources(
 
 
 @router.delete("/delete-resource/{resource_id}", response_model=BaseResponse)
-async def delete_resource(
+def delete_resource(
     resource_id: int,
     user: dict = Depends(get_current_user)
 ):
@@ -1260,7 +1268,7 @@ async def upload_to_rag(
 
 
 @router.get("/rag-documents", response_model=BaseResponse)
-async def list_rag_documents(
+def list_rag_documents(
     user: dict = Depends(require_auth),
     limit: int = 200,
 ):
@@ -1280,7 +1288,7 @@ from services.student_data_service import student_data_service
 
 
 @router.post("/save-course-schedule", response_model=BaseResponse)
-async def save_course_schedule(
+def save_course_schedule(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -1298,7 +1306,7 @@ async def save_course_schedule(
 
 
 @router.get("/get-course-schedule", response_model=BaseResponse)
-async def get_course_schedule(
+def get_course_schedule(
     semester: str = "",
     user: dict = Depends(require_auth),
 ):
@@ -1312,7 +1320,7 @@ async def get_course_schedule(
 
 
 @router.get("/list-semesters", response_model=BaseResponse)
-async def list_semesters(user: dict = Depends(require_auth)):
+def list_semesters(user: dict = Depends(require_auth)):
     """列出用户所有学期"""
     try:
         result = student_data_service.list_semesters(user["id"])
@@ -1323,7 +1331,7 @@ async def list_semesters(user: dict = Depends(require_auth)):
 
 
 @router.post("/save-grades", response_model=BaseResponse)
-async def save_grades(
+def save_grades(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -1341,7 +1349,7 @@ async def save_grades(
 
 
 @router.get("/get-grades", response_model=BaseResponse)
-async def get_grades(
+def get_grades(
     semester: str | None = None,
     user: dict = Depends(require_auth),
 ):
@@ -1355,7 +1363,7 @@ async def get_grades(
 
 
 @router.post("/save-error-note", response_model=BaseResponse)
-async def save_error_note(
+def save_error_note(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -1369,7 +1377,7 @@ async def save_error_note(
 
 
 @router.get("/get-error-notes", response_model=BaseResponse)
-async def get_error_notes(
+def get_error_notes(
     subject: str | None = None,
     mastery: int | None = None,
     user: dict = Depends(require_auth),
@@ -1384,7 +1392,7 @@ async def get_error_notes(
 
 
 @router.post("/update-error-mastery", response_model=BaseResponse)
-async def update_error_mastery(
+def update_error_mastery(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -1402,7 +1410,7 @@ async def update_error_mastery(
 
 
 @router.post("/delete-error-note", response_model=BaseResponse)
-async def delete_error_note(
+def delete_error_note(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -1418,7 +1426,7 @@ async def delete_error_note(
 
 
 @router.get("/review-due")
-async def get_review_due(
+def get_review_due(
     subject: str = Query(None),
     limit: int = Query(10, ge=1, le=50),
     user: dict = Depends(get_current_user),
@@ -1435,7 +1443,7 @@ async def get_review_due(
 
 
 @router.post("/review-submit")
-async def submit_review_result(
+def submit_review_result(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -1453,7 +1461,7 @@ async def submit_review_result(
 
 
 @router.get("/review-reminder")
-async def get_review_reminder(user: dict = Depends(get_current_user)):
+def get_review_reminder(user: dict = Depends(get_current_user)):
     """获取学习提醒（错题复习 + 遗忘知识点）"""
     try:
         # 待复习错题（基于 next_review 调度）
@@ -1498,7 +1506,7 @@ async def get_review_reminder(user: dict = Depends(get_current_user)):
 
 
 @router.post("/generate-study-plan", response_model=BaseResponse)
-async def generate_study_plan(
+def generate_study_plan(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -1512,7 +1520,7 @@ async def generate_study_plan(
 
 
 @router.get("/get-study-plans", response_model=BaseResponse)
-async def get_study_plans(
+def get_study_plans(
     semester: str | None = None,
     user: dict = Depends(require_auth),
 ):
@@ -1582,7 +1590,7 @@ async def import_errors_from_file(
 
 
 @router.get("/dashboard/stats")
-async def get_dashboard_stats(user: dict = Depends(get_current_user)):
+def get_dashboard_stats(user: dict = Depends(get_current_user)):
     """获取工作台统计数据"""
     try:
         user_id = user["id"]
@@ -1603,7 +1611,7 @@ async def get_dashboard_stats(user: dict = Depends(get_current_user)):
 
 
 @router.get("/activity-logs")
-async def get_activity_logs(
+def get_activity_logs(
     limit: int = Query(10, ge=1, le=50),
     user: dict = Depends(get_current_user)
 ):
@@ -1621,7 +1629,7 @@ async def get_activity_logs(
 
 
 @router.post("/activity-logs")
-async def record_session_time(
+def record_session_time(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user)
 ):
@@ -1645,7 +1653,7 @@ async def record_session_time(
 
 
 @router.post("/advanced-search", response_model=BaseResponse)
-async def advanced_search(
+def advanced_search(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user),
 ):
@@ -1790,7 +1798,7 @@ async def contextual_upload(
 
 
 @router.post("/hyde-search", response_model=BaseResponse)
-async def hyde_search(
+def hyde_search(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user),
 ):
@@ -1835,7 +1843,7 @@ async def hyde_search(
 
 
 @router.post("/multi-query-search", response_model=BaseResponse)
-async def multi_query_search(
+def multi_query_search(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user),
 ):
@@ -1880,7 +1888,7 @@ async def multi_query_search(
 
 
 @router.post("/rag-fusion-search", response_model=BaseResponse)
-async def rag_fusion_search(
+def rag_fusion_search(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user),
 ):
@@ -1928,7 +1936,7 @@ async def rag_fusion_search(
 
 
 @router.post("/graph-search", response_model=BaseResponse)
-async def graph_search(
+def graph_search(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(get_current_user),
 ):
@@ -1978,7 +1986,7 @@ async def graph_search(
 # ==========================================
 
 @router.post("/feedback")
-async def submit_feedback(
+def submit_feedback(
     request_data: dict = Body(...),
     user=Depends(get_current_user),
 ):
@@ -2012,7 +2020,7 @@ async def submit_feedback(
 
 
 @router.get("/learning-stats")
-async def get_learning_stats(user=Depends(require_auth)):
+def get_learning_stats(user=Depends(require_auth)):
     """获取自学习统计"""
     try:
         from services.self_learning_service import self_learning_service
@@ -2024,7 +2032,7 @@ async def get_learning_stats(user=Depends(require_auth)):
 
 
 @router.post("/trigger-learning")
-async def trigger_learning_cycle(user=Depends(require_auth)):
+def trigger_learning_cycle(user=Depends(require_auth)):
     """手动触发自学习循环"""
     try:
         from services.self_learning_service import self_learning_service
@@ -2040,7 +2048,7 @@ async def trigger_learning_cycle(user=Depends(require_auth)):
 # ═══════════════════════════════════════════
 
 @router.get("/eval-rag/datasets", response_model=BaseResponse)
-async def list_eval_datasets(user: dict = Depends(require_auth)):
+def list_eval_datasets(user: dict = Depends(require_auth)):
     """获取所有 RAGAS 评估数据集"""
     try:
         return BaseResponse(success=True, message="获取成功", data=ragas_evaluator.get_datasets())
@@ -2050,7 +2058,7 @@ async def list_eval_datasets(user: dict = Depends(require_auth)):
 
 
 @router.post("/eval-rag/datasets", response_model=BaseResponse)
-async def create_eval_dataset(input_data: dict = Body(...), user: dict = Depends(require_auth)):
+def create_eval_dataset(input_data: dict = Body(...), user: dict = Depends(require_auth)):
     """创建 RAGAS 评估数据集"""
     try:
         name = input_data.get("name", "")
@@ -2065,7 +2073,7 @@ async def create_eval_dataset(input_data: dict = Body(...), user: dict = Depends
 
 
 @router.post("/eval-rag/samples", response_model=BaseResponse)
-async def add_eval_sample(input_data: dict = Body(...), user: dict = Depends(require_auth)):
+def add_eval_sample(input_data: dict = Body(...), user: dict = Depends(require_auth)):
     """
     向数据集添加评估样本
 
@@ -2090,7 +2098,7 @@ async def add_eval_sample(input_data: dict = Body(...), user: dict = Depends(req
 
 
 @router.post("/eval-rag/run", response_model=BaseResponse)
-async def run_eval_rag(input_data: dict = Body(...), user: dict = Depends(require_auth)):
+def run_eval_rag(input_data: dict = Body(...), user: dict = Depends(require_auth)):
     """
     运行 RAGAS 评估（检索 + 生成 + 指标评分）
 
@@ -2131,7 +2139,7 @@ async def run_eval_rag(input_data: dict = Body(...), user: dict = Depends(requir
 
 
 @router.get("/eval-rag/history", response_model=BaseResponse)
-async def get_eval_history(
+def get_eval_history(
     dataset_id: int | None = Query(None),
     user: dict = Depends(require_auth),
 ):
@@ -2147,7 +2155,7 @@ async def get_eval_history(
 # ═══════════════════════════════════════════
 
 @router.post("/eval-rag/learning-gain/snapshot", response_model=BaseResponse)
-async def capture_learning_snapshot(input_data: dict = Body(...), user: dict = Depends(require_auth)):
+def capture_learning_snapshot(input_data: dict = Body(...), user: dict = Depends(require_auth)):
     """
     捕获学习前/后 BKT 掌握度快照（前测/后测配对）
 
@@ -2170,7 +2178,7 @@ async def capture_learning_snapshot(input_data: dict = Body(...), user: dict = D
 
 
 @router.post("/eval-rag/learning-gain/compute", response_model=BaseResponse)
-async def compute_learning_gain(input_data: dict = Body(...), user: dict = Depends(require_auth)):
+def compute_learning_gain(input_data: dict = Body(...), user: dict = Depends(require_auth)):
     """
     计算学习增益（Hake 归一化增益：逐知识点 + 聚合）
 
@@ -2191,7 +2199,7 @@ async def compute_learning_gain(input_data: dict = Body(...), user: dict = Depen
 
 
 @router.post("/eval-rag/learning-gain/correction", response_model=BaseResponse)
-async def misconception_correction(input_data: dict = Body(...), user: dict = Depends(require_auth)):
+def misconception_correction(input_data: dict = Body(...), user: dict = Depends(require_auth)):
     """
     误解纠正率：同一知识点「先答错→后答对」的比例
 
@@ -2211,7 +2219,7 @@ async def misconception_correction(input_data: dict = Body(...), user: dict = De
 
 
 @router.post("/eval-rag/learning-gain/coverage", response_model=BaseResponse)
-async def knowledge_coverage(input_data: dict = Body(...), user: dict = Depends(require_auth)):
+def knowledge_coverage(input_data: dict = Body(...), user: dict = Depends(require_auth)):
     """
     知识覆盖率：问题所需知识点被检索证据覆盖的比例（与结构感知检索闭环）
 
@@ -2230,7 +2238,7 @@ async def knowledge_coverage(input_data: dict = Body(...), user: dict = Depends(
 
 
 @router.get("/eval-rag/learning-gain/report", response_model=BaseResponse)
-async def learning_report(
+def learning_report(
     user_id: int | None = Query(None),
     session_id: str | None = Query(None),
     user: dict = Depends(require_auth),
@@ -2249,7 +2257,7 @@ async def learning_report(
 
 
 @router.get("/eval-rag/compare", response_model=BaseResponse)
-async def compare_eval_strategies(
+def compare_eval_strategies(
     dataset_id: int = Query(...),
     sort_by: str = Query("faithfulness"),
     user: dict = Depends(require_auth),
@@ -2267,7 +2275,7 @@ async def compare_eval_strategies(
 # ═══════════════════════════════════════════
 
 @router.post("/multi-hop-search", response_model=BaseResponse)
-async def multi_hop_search(
+def multi_hop_search(
     input_data: dict = Body(...),
     user: dict = Depends(get_current_user)
 ):
@@ -2321,7 +2329,7 @@ async def multi_hop_search(
 
 
 @router.post("/react-search", response_model=BaseResponse)
-async def react_search(
+def react_search(
     input_data: dict = Body(...),
     user: dict = Depends(get_current_user)
 ):
@@ -2375,7 +2383,7 @@ async def react_search(
 
 
 @router.get("/faiss-info", response_model=BaseResponse)
-async def get_faiss_index_info(user: dict = Depends(require_auth)):
+def get_faiss_index_info(user: dict = Depends(require_auth)):
     """获取向量索引信息（引擎、类型、向量数、维度）— 路径保留兼容旧前端"""
     try:
         from data.rag_knowledge_base import vector_index
@@ -2391,7 +2399,7 @@ async def get_faiss_index_info(user: dict = Depends(require_auth)):
 # ═══════════════════════════════════════════
 
 @router.get("/agent-status/{session_id}", response_model=BaseResponse)
-async def get_agent_status(session_id: str, user: dict = Depends(require_auth)):
+def get_agent_status(session_id: str, user: dict = Depends(require_auth)):
     """获取 Agent 协作状态（用于实时可视化）"""
     try:
         events = agent_coordinator.get_session_status(session_id)
@@ -2402,7 +2410,7 @@ async def get_agent_status(session_id: str, user: dict = Depends(require_auth)):
 
 
 @router.get("/agent-status-stream/{session_id}")
-async def stream_agent_status(session_id: str, user: dict = Depends(get_current_user)):
+def stream_agent_status(session_id: str, user: dict = Depends(get_current_user)):
     """
     SSE 流式推送 Agent 协作状态
 
@@ -2673,7 +2681,7 @@ RECOMMEND_VIDEOS = {
 
 
 @router.get("/bilibili/recommend", response_model=BaseResponse)
-async def get_recommend_videos(
+def get_recommend_videos(
     category: str = Query("all", description="分类: all/深度学习/Python/RAG与Agent/计算机视觉/前端开发/数据分析"),
     limit: int = Query(8, ge=1, le=20, description="返回数量"),
     user: dict = Depends(get_current_user),
@@ -2981,7 +2989,7 @@ BOOK_KEYWORD_MAP = {
 
 
 @router.get("/books/search", response_model=BaseResponse)
-async def search_books(
+def search_books(
     keyword: str = Query(..., description="搜索关键词"),
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(12, ge=1, le=50, description="每页数量"),
@@ -3054,7 +3062,7 @@ async def search_books(
 
 
 @router.get("/books/recommend", response_model=BaseResponse)
-async def get_recommend_books(
+def get_recommend_books(
     category: str = Query("all", description="分类: all/人工智能/自然语言处理/计算机科学/数据分析/大模型与RAG/前端开发"),
     limit: int = Query(8, ge=1, le=20, description="返回数量"),
     user: dict = Depends(get_current_user),
@@ -3146,7 +3154,7 @@ async def proxy_book_cover(
 
 
 @router.post("/quiz/start")
-async def quiz_start(
+def quiz_start(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -3181,7 +3189,7 @@ async def quiz_start(
 
 
 @router.post("/quiz/submit")
-async def quiz_submit(
+def quiz_submit(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -3244,7 +3252,7 @@ async def quiz_submit(
 
 
 @router.post("/quiz/finish")
-async def quiz_finish(
+def quiz_finish(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):
@@ -3273,7 +3281,7 @@ async def quiz_finish(
 
 
 @router.get("/quiz/history")
-async def quiz_history(
+def quiz_history(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     user: dict = Depends(require_auth),
@@ -3289,7 +3297,7 @@ async def quiz_history(
 
 
 @router.get("/quiz/session/{session_id}")
-async def quiz_session_detail(
+def quiz_session_detail(
     session_id: int,
     user: dict = Depends(require_auth),
 ):
@@ -3306,7 +3314,7 @@ async def quiz_session_detail(
 
 
 @router.get("/quiz/stats")
-async def quiz_stats(
+def quiz_stats(
     subject: str = Query(None),
     user: dict = Depends(require_auth),
 ):
@@ -3321,7 +3329,7 @@ async def quiz_stats(
 
 
 @router.get("/quiz/weak-topics")
-async def quiz_weak_topics(
+def quiz_weak_topics(
     limit: int = Query(10, ge=1, le=50),
     user: dict = Depends(require_auth),
 ):
@@ -3444,7 +3452,7 @@ async def quiz_import_bank(
 
 
 @router.get("/analytics/overview")
-async def analytics_overview(user: dict = Depends(require_auth)):
+def analytics_overview(user: dict = Depends(require_auth)):
     """学情分析总览"""
     try:
         user_id = user["id"]
@@ -3471,7 +3479,7 @@ async def analytics_overview(user: dict = Depends(require_auth)):
 
 
 @router.get("/analytics/subject-breakdown")
-async def analytics_subject_breakdown(user: dict = Depends(require_auth)):
+def analytics_subject_breakdown(user: dict = Depends(require_auth)):
     """按学科聚合分析"""
     try:
         dao = get_analytics_dao()
@@ -3493,7 +3501,7 @@ async def analytics_subject_breakdown(user: dict = Depends(require_auth)):
 
 
 @router.get("/analytics/resource-type-breakdown")
-async def analytics_resource_type_breakdown(user: dict = Depends(require_auth)):
+def analytics_resource_type_breakdown(user: dict = Depends(require_auth)):
     """按资源类型聚合分析"""
     try:
         dao = get_analytics_dao()
@@ -3505,7 +3513,7 @@ async def analytics_resource_type_breakdown(user: dict = Depends(require_auth)):
 
 
 @router.get("/analytics/study-trend")
-async def analytics_study_trend(
+def analytics_study_trend(
     days: int = Query(30, ge=7, le=365),
     user: dict = Depends(require_auth),
 ):
@@ -3520,7 +3528,7 @@ async def analytics_study_trend(
 
 
 @router.get("/analytics/quiz-trend")
-async def analytics_quiz_trend(
+def analytics_quiz_trend(
     days: int = Query(30, ge=7, le=365),
     user: dict = Depends(require_auth),
 ):
@@ -3535,7 +3543,7 @@ async def analytics_quiz_trend(
 
 
 @router.get("/analytics/knowledge-mastery")
-async def analytics_knowledge_mastery(user: dict = Depends(require_auth)):
+def analytics_knowledge_mastery(user: dict = Depends(require_auth)):
     """知识点掌握度"""
     try:
         dao = get_analytics_dao()
@@ -3547,7 +3555,7 @@ async def analytics_knowledge_mastery(user: dict = Depends(require_auth)):
 
 
 @router.get("/analytics/weekly-report")
-async def analytics_weekly_report(user: dict = Depends(require_auth)):
+def analytics_weekly_report(user: dict = Depends(require_auth)):
     """周报数据"""
     try:
         dao = get_analytics_dao()
@@ -3562,7 +3570,7 @@ async def analytics_weekly_report(user: dict = Depends(require_auth)):
 
 
 @router.get("/profile/assessment-quiz")
-async def get_profile_assessment_quiz(user: dict = Depends(require_auth)):
+def get_profile_assessment_quiz(user: dict = Depends(require_auth)):
     """获取画像评估固定题目"""
     try:
         profile_agent_inst = ProfileAgent()
@@ -3574,7 +3582,7 @@ async def get_profile_assessment_quiz(user: dict = Depends(require_auth)):
 
 
 @router.post("/profile/submit-assessment")
-async def submit_profile_assessment(
+def submit_profile_assessment(
     input_data: dict[str, Any] = Body(...),
     user: dict = Depends(require_auth),
 ):

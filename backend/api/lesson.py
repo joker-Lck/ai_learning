@@ -17,7 +17,7 @@ router = APIRouter(tags=["教案PPT"])
 
 
 @router.get("/styles")
-async def list_ppt_styles():
+def list_ppt_styles():
     """获取可用 PPT 风格列表"""
     return BaseResponse(
         success=True,
@@ -29,7 +29,7 @@ async def list_ppt_styles():
 
 
 @router.post("/generate", response_model=BaseResponse)
-async def generate_lesson_and_ppt(
+def generate_lesson_and_ppt(
     input_data: dict,
     user: dict = Depends(get_current_user),
 ):
@@ -73,7 +73,7 @@ async def generate_lesson_and_ppt(
 
 
 @router.post("/export/pptx", response_model=BaseResponse)
-async def export_pptx(input_data: dict):
+def export_pptx(input_data: dict):
     """
     导出 PPTX 文件
 
@@ -94,7 +94,7 @@ async def export_pptx(input_data: dict):
 
 
 @router.post("/export/docx", response_model=BaseResponse)
-async def export_docx(input_data: dict):
+def export_docx(input_data: dict):
     """
     导出教案 DOCX 文件
 
@@ -113,7 +113,7 @@ async def export_docx(input_data: dict):
 
 
 @router.get("/download/{filename}")
-async def download_file(filename: str):
+def download_file(filename: str):
     """下载导出的文件"""
     file_path = Path("exports") / filename
     if not file_path.exists():

@@ -1,12 +1,17 @@
 """Milvus/FAISS 向量索引管理器（文档级 + 教学分块级）"""
 
+import logging
 import os
 import threading
 import time
 
 import numpy as np
 
-from core.logger import info, warning
+from core.logger import debug, info, warning
+
+# milvus_lite 在数据目录锁冲突时会 logger.exception 打整段堆栈；
+# 此处静音库日志，由 _notice_connect_failure 给出一次性降级提示
+logging.getLogger("milvus_lite").setLevel(logging.CRITICAL)
 
 
 # ═══════════════════════════════════════════
@@ -17,6 +22,57 @@ from core.logger import info, warning
 _INDEX_DIR = os.path.join(os.path.expanduser("~"), ".milvus")
 _MILVUS_URI = os.path.join(_INDEX_DIR, "ai_learning.db")
 _COLLECTION = "knowledge_vectors"
+
+# 连接失败后的重试冷却（秒）；期间调用直接降级，避免刷屏/反复抢锁
+_CONNECT_RETRY_INTERVAL = 60.0
+_notice_shown: set[str] = set()  # 连接失败提示按消息去重，每进程各只输出一次
+
+
+def _lock_held_by_other(uri: str) -> bool:
+    """检测 Milvus Lite 数据目录锁是否被其他进程持有（LOCK 文件字节锁）。"""
+    if "://" in uri:
+        return False  # 远程 Milvus Server，无本地锁
+    lock_path = os.path.join(uri, "LOCK")
+    if not os.path.exists(lock_path):
+        return False
+    try:
+        fd = os.open(lock_path, os.O_RDWR)
+    except OSError:
+        return False
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        return False
+    except OSError:
+        return True
+    finally:
+        os.close(fd)
+
+
+def _notice_connect_failure(e: Exception):
+    """连接失败时给出一次性、可读的降级提示（避免整段堆栈刷屏）。"""
+    uri = os.getenv("MILVUS_URI", _MILVUS_URI)
+    if _lock_held_by_other(uri):
+        msg = f"milvus_locked:{uri}"
+        if msg not in _notice_shown:
+            _notice_shown.add(msg)
+            warning(
+                f"Milvus Lite 数据目录被其他进程占用（{uri}），"
+                f"本进程向量检索降级不可用，{int(_CONNECT_RETRY_INTERVAL)}s 后自动重试"
+            )
+        return
+    msg = f"milvus_error:{e}"
+    if msg not in _notice_shown:
+        _notice_shown.add(msg)
+        warning(f"Milvus 连接失败：{e}")
 
 
 class VectorIndexManager:
@@ -33,6 +89,7 @@ class VectorIndexManager:
         self._client = None
         self._dimension = 0
         self._lock = threading.Lock()
+        self._conn_lock = threading.Lock()
         self._dirty = False
         self._last_rebuild = 0
         self._rebuild_interval = 3600
@@ -40,16 +97,37 @@ class VectorIndexManager:
         self._count_cache = 0
         self._index_kind = "AUTOINDEX"
         self._collection = collection or _COLLECTION
+        self._next_retry = 0.0
+        self._pymilvus_imported = False
         try:
             from pymilvus import MilvusClient  # noqa: F401
 
-            self._milvus_available = True
-            self._connect()
+            self._pymilvus_imported = True
         except ImportError:
             pass
-        except Exception as e:
-            warning(f"Milvus 连接失败：{e}")
-            self._milvus_available = False
+        # 惰性连接：首次实际使用时才建连，避免导入模块即抢占单进程锁
+
+    def _ensure_client(self) -> bool:
+        """按需连接 Milvus；失败后进入冷却期，期间静默降级。"""
+        if self._client is not None:
+            return True
+        if not self._pymilvus_imported:
+            return False
+        now = time.time()
+        if now < self._next_retry:
+            return False
+        with self._conn_lock:
+            if self._client is not None:
+                return True
+            self._next_retry = time.time() + _CONNECT_RETRY_INTERVAL
+            try:
+                self._connect()
+                self._milvus_available = True
+                return True
+            except Exception as e:
+                self._milvus_available = False
+                _notice_connect_failure(e)
+                return False
 
     # ── 兼容旧属性名 ──────────────────────────
     @property
@@ -62,7 +140,7 @@ class VectorIndexManager:
 
     @property
     def is_available(self) -> bool:
-        return self._milvus_available
+        return self._ensure_client()
 
     # ── 公开接口 ──────────────────────────────
 
@@ -73,7 +151,7 @@ class VectorIndexManager:
         返回: [{'id': doc_id, 'score': float}, ...]
         """
         with self._lock:
-            if not self._milvus_available or not self._has_data():
+            if not self._ensure_client() or not self._has_data():
                 return []
             self._ensure_loaded()
             try:
@@ -102,7 +180,7 @@ class VectorIndexManager:
 
     def add_vectors(self, doc_ids: list, embeddings: list):
         """增量添加向量"""
-        if not doc_ids or not embeddings or not self._milvus_available:
+        if not doc_ids or not embeddings or not self._ensure_client():
             return
         with self._lock:
             dim = len(embeddings[0])
@@ -130,7 +208,7 @@ class VectorIndexManager:
 
     def remove_by_ids(self, doc_ids: set):
         """按 ID 移除向量（Milvus 原生删除）"""
-        if not doc_ids or not self._milvus_available:
+        if not doc_ids or not self._ensure_client():
             return
         with self._lock:
             self._ensure_loaded()
@@ -150,7 +228,7 @@ class VectorIndexManager:
     def save(self):
         """持久化（Milvus Lite 自动落盘，此处仅 flush）"""
         with self._lock:
-            if not self._milvus_available or not self._dirty:
+            if not self._dirty or not self._ensure_client():
                 return
             try:
                 self._client.flush(self._collection)
@@ -161,21 +239,20 @@ class VectorIndexManager:
     def load(self) -> bool:
         """加载索引（Milvus Lite 自动加载，校验连通性）"""
         with self._lock:
-            if not self._milvus_available:
+            if not self._ensure_client():
                 return False
             try:
-                self._connect()
                 return self._has_data() or self._client.has_collection(self._collection)
             except Exception:
                 return False
 
     @property
     def is_ready(self) -> bool:
-        return self._milvus_available and self._has_data()
+        return self._ensure_client() and self._has_data()
 
     @property
     def total_vectors(self) -> int:
-        if not self._milvus_available:
+        if not self._ensure_client():
             return 0
         try:
             with self._lock:
@@ -195,7 +272,7 @@ class VectorIndexManager:
     @property
     def index_type(self) -> str:
         """返回当前索引类型名称"""
-        if not self._milvus_available or not self._has_data():
+        if not self._ensure_client() or not self._has_data():
             return "none"
         return self._index_kind
 
@@ -247,8 +324,8 @@ class VectorIndexManager:
 
     def _ensure_collection(self, dim: int):
         """确保 collection 存在且维度匹配"""
-        if self._client is None:
-            self._connect()
+        if not self._ensure_client():
+            return
         if self._client.has_collection(self._collection):
             desc = self._client.describe_collection(self._collection)
             existing_dim = 0
@@ -331,7 +408,7 @@ class VectorIndexManager:
 
     def _rebuild_internal(self, doc_ids: list, embeddings: list):
         """内部重建（需已持有锁）"""
-        if not self._milvus_available:
+        if not self._ensure_client():
             return
         try:
             if self._client.has_collection(self._collection):

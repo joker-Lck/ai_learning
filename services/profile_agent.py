@@ -381,7 +381,11 @@ class ProfileAgent:
             return {"success": False, "message": str(e)}
 
     def get_assessment_quiz(self) -> list[dict]:
-        """返回固定的画像评估题目（15题，覆盖9个维度）"""
+        """返回固定的画像评估题目（15 道自评 + 8 道知识测评，覆盖 9 个维度）。
+
+        自评题采集偏好/目标/习惯；知识题带标准答案（correct），
+        用正确率真实评定知识基础，而不是让用户自己给自己打分。
+        """
         return [
             # 知识基础 (knowledge_base)
             {"id": 1, "type": "multiple_choice", "dimension": "knowledge_base",
@@ -458,6 +462,48 @@ class ProfileAgent:
              "question": "你目前的年级是？",
              "options": ["A. 大一", "B. 大二", "C. 大三", "D. 大四/研究生"],
              "mapping": {"A": "大一", "B": "大二", "C": "大三", "D": "大四及以上"}},
+
+            # ── 知识测评（带标准答案，按正确率评定知识基础）──
+            {"id": 16, "type": "knowledge", "dimension": "knowledge_base",
+             "section": "knowledge", "correct": "B",
+             "question": "在一个已排序的长度为 n 的数组上做二分查找，最坏时间复杂度是？",
+             "options": ["A. O(n)", "B. O(log n)", "C. O(n log n)", "D. O(1)"],
+             "mapping": {"A": "复杂度概念不清", "B": "复杂度概念清晰", "C": "复杂度概念不清", "D": "复杂度概念不清"}},
+            {"id": 17, "type": "knowledge", "dimension": "knowledge_base",
+             "section": "knowledge", "correct": "B",
+             "question": "栈（Stack）这种数据结构的存取特点是？",
+             "options": ["A. 先进先出", "B. 后进先出", "C. 随机存取", "D. 两端都可以进出"],
+             "mapping": {"A": "数据结构待巩固", "B": "数据结构基础扎实", "C": "数据结构待巩固", "D": "数据结构待巩固"}},
+            {"id": 18, "type": "knowledge", "dimension": "knowledge_base",
+             "section": "knowledge", "correct": "C",
+             "question": "HTTP 状态码 404 表示什么？",
+             "options": ["A. 服务器内部错误", "B. 请求被拒绝", "C. 请求的资源不存在", "D. 需要重定向"],
+             "mapping": {"A": "网络基础待补", "B": "网络基础待补", "C": "网络基础良好", "D": "网络基础待补"}},
+            {"id": 19, "type": "knowledge", "dimension": "knowledge_base",
+             "section": "knowledge", "correct": "C",
+             "question": "SQL 语句中，用于指定筛选条件（过滤行）的关键字是？",
+             "options": ["A. SELECT", "B. FROM", "C. WHERE", "D. ORDER BY"],
+             "mapping": {"A": "数据库待补", "B": "数据库待补", "C": "数据库基础良好", "D": "数据库待补"}},
+            {"id": 20, "type": "knowledge", "dimension": "knowledge_base",
+             "section": "knowledge", "correct": "C",
+             "question": "以下哪一个不属于编程语言？",
+             "options": ["A. Python", "B. Java", "C. HTML", "D. C++"],
+             "mapping": {"A": "语言概念待理清", "B": "语言概念待理清", "C": "语言概念清晰", "D": "语言概念待理清"}},
+            {"id": 21, "type": "knowledge", "dimension": "knowledge_base",
+             "section": "knowledge", "correct": "B",
+             "question": "同一进程内的多个线程之间的关系，下面哪项正确？",
+             "options": ["A. 各有独立的内存空间", "B. 共享所属进程的内存空间", "C. 不能并发执行", "D. 必须运行在多核 CPU 上"],
+             "mapping": {"A": "操作系统待补", "B": "操作系统基础良好", "C": "操作系统待补", "D": "操作系统待补"}},
+            {"id": 22, "type": "knowledge", "dimension": "knowledge_base",
+             "section": "knowledge", "correct": "C",
+             "question": "与数组相比，链表的主要优势是什么？",
+             "options": ["A. 随机访问更快", "B. 占用内存更少", "C. 插入/删除元素不需要移动其它元素", "D. 缓存局部性更好"],
+             "mapping": {"A": "数据结构对比待补", "B": "数据结构对比待补", "C": "数据结构理解到位", "D": "数据结构对比待补"}},
+            {"id": 23, "type": "knowledge", "dimension": "knowledge_base",
+             "section": "knowledge", "correct": "D",
+             "question": "面向对象的三大基本特性是封装、继承和多态，那么下面哪一项不属于这三者？",
+             "options": ["A. 封装", "B. 继承", "C. 多态", "D. 递归"],
+             "mapping": {"A": "OOP 概念待补", "B": "OOP 概念待补", "C": "OOP 概念待补", "D": "OOP 概念清晰"}},
         ]
 
     def process_assessment_answers(self, user_id: int, answers: dict[int, str]) -> dict:
@@ -485,11 +531,21 @@ class ProfileAgent:
             "update_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }
 
+        knowledge_total = 0
+        knowledge_correct = 0
         for qid, answer in answers.items():
             q = quiz.get(qid)
             if not q:
                 continue
             dim = q["dimension"]
+
+            # 知识测评题：按标准答案判定对错，不参与 mapping 映射
+            if q.get("correct"):
+                knowledge_total += 1
+                if str(answer).strip().upper() == str(q["correct"]).strip().upper():
+                    knowledge_correct += 1
+                continue
+
             value = q.get("mapping", {}).get(answer, answer)
 
             if dim == "knowledge_base":
@@ -524,6 +580,22 @@ class ProfileAgent:
             elif dim == "grade_level":
                 profile["grade_level"] = value
 
+        # 知识基础以测评正确率为准 —— 比用户自评真实
+        if knowledge_total > 0:
+            rate = knowledge_correct / knowledge_total
+            if rate >= 0.875:
+                level_name = "高级"
+            elif rate >= 0.625:
+                level_name = "中级"
+            elif rate >= 0.375:
+                level_name = "初级"
+            else:
+                level_name = "入门"
+            profile["knowledge_base"]["level"] = level_name
+            profile["knowledge_base"]["score"] = round(rate * 100)
+            profile["knowledge_base"]["correct"] = knowledge_correct
+            profile["knowledge_base"]["total"] = knowledge_total
+
         # 生成总结
         interests = "、".join(profile["interest_areas"][:3]) if profile["interest_areas"] else "待探索"
         goals = "、".join(profile["learning_goals"][:2]) if profile["learning_goals"] else "待明确"
@@ -538,5 +610,11 @@ class ProfileAgent:
             "success": True,
             "profile": profile,
             "profile_id": profile_id,
+            "knowledge_test": {
+                "correct": knowledge_correct,
+                "total": knowledge_total,
+                "score": round(knowledge_correct / knowledge_total * 100) if knowledge_total else None,
+                "level": profile["knowledge_base"].get("level") if isinstance(profile["knowledge_base"], dict) else None,
+            },
             "message": "画像评估完成"
         }

@@ -28,7 +28,7 @@ def _assert_student(teacher_id: int, student_id: int):
 # ==================== A. 班级管理 ====================
 
 @router.post("/classes", response_model=BaseResponse)
-async def create_class(req: ClassCreateRequest, user: dict = Depends(require_teacher)):
+def create_class(req: ClassCreateRequest, user: dict = Depends(require_teacher)):
     """创建班级"""
     result = class_service.create_class(
         teacher_id=user["id"],
@@ -47,14 +47,14 @@ async def create_class(req: ClassCreateRequest, user: dict = Depends(require_tea
 
 
 @router.get("/classes", response_model=BaseResponse)
-async def list_classes(user: dict = Depends(require_teacher)):
+def list_classes(user: dict = Depends(require_teacher)):
     """我的班级列表"""
     classes = class_service.list_classes(user["id"])
     return BaseResponse(success=True, data=classes)
 
 
 @router.get("/classes/{class_id}", response_model=BaseResponse)
-async def get_class(class_id: int, user: dict = Depends(require_teacher)):
+def get_class(class_id: int, user: dict = Depends(require_teacher)):
     """班级详情"""
     cls = class_service.get_class(class_id, teacher_id=user["id"])
     if not cls:
@@ -63,7 +63,7 @@ async def get_class(class_id: int, user: dict = Depends(require_teacher)):
 
 
 @router.put("/classes/{class_id}", response_model=BaseResponse)
-async def update_class(
+def update_class(
     class_id: int,
     req: ClassUpdateRequest,
     user: dict = Depends(require_teacher),
@@ -79,7 +79,7 @@ async def update_class(
 
 
 @router.post("/classes/{class_id}/reset-code", response_model=BaseResponse)
-async def reset_invite_code(class_id: int, user: dict = Depends(require_teacher)):
+def reset_invite_code(class_id: int, user: dict = Depends(require_teacher)):
     """重置邀请码"""
     result = class_service.reset_invite_code(class_id, user["id"])
     return BaseResponse(
@@ -90,21 +90,21 @@ async def reset_invite_code(class_id: int, user: dict = Depends(require_teacher)
 
 
 @router.post("/classes/{class_id}/close", response_model=BaseResponse)
-async def close_class(class_id: int, user: dict = Depends(require_teacher)):
+def close_class(class_id: int, user: dict = Depends(require_teacher)):
     """关闭入班"""
     result = class_service.set_class_open(class_id, user["id"], is_open=False)
     return BaseResponse(success=result["success"], message="已关闭入班")
 
 
 @router.post("/classes/{class_id}/open", response_model=BaseResponse)
-async def open_class(class_id: int, user: dict = Depends(require_teacher)):
+def open_class(class_id: int, user: dict = Depends(require_teacher)):
     """开启入班"""
     result = class_service.set_class_open(class_id, user["id"], is_open=True)
     return BaseResponse(success=result["success"], message="已开启入班")
 
 
 @router.get("/classes/{class_id}/students", response_model=BaseResponse)
-async def list_class_students(class_id: int, user: dict = Depends(require_teacher)):
+def list_class_students(class_id: int, user: dict = Depends(require_teacher)):
     """学生名单"""
     cls = class_service.get_class(class_id, teacher_id=user["id"])
     if not cls:
@@ -114,7 +114,7 @@ async def list_class_students(class_id: int, user: dict = Depends(require_teache
 
 
 @router.delete("/classes/{class_id}/students/{sid}", response_model=BaseResponse)
-async def remove_student(
+def remove_student(
     class_id: int, sid: int, user: dict = Depends(require_teacher)
 ):
     """移除学生"""
@@ -126,7 +126,7 @@ async def remove_student(
 
 
 @router.get("/classes/{class_id}/overview", response_model=BaseResponse)
-async def class_overview(class_id: int, user: dict = Depends(require_teacher)):
+def class_overview(class_id: int, user: dict = Depends(require_teacher)):
     """班级概览"""
     cls = class_service.get_class(class_id, teacher_id=user["id"])
     if not cls:
@@ -138,14 +138,14 @@ async def class_overview(class_id: int, user: dict = Depends(require_teacher)):
 # ==================== B. 学生学情代查 ====================
 
 @router.get("/students", response_model=BaseResponse)
-async def list_all_students(user: dict = Depends(require_teacher)):
+def list_all_students(user: dict = Depends(require_teacher)):
     """我的全部学生（跨班）"""
     students = class_service.list_all_students(user["id"])
     return BaseResponse(success=True, data=students)
 
 
 @router.get("/students/{sid}/brief", response_model=BaseResponse)
-async def student_brief(sid: int, user: dict = Depends(require_teacher)):
+def student_brief(sid: int, user: dict = Depends(require_teacher)):
     """学生摘要"""
     _assert_student(user["id"], sid)
     brief = student_monitor_service.get_student_brief(sid)
@@ -153,7 +153,7 @@ async def student_brief(sid: int, user: dict = Depends(require_teacher)):
 
 
 @router.get("/students/{sid}/profile", response_model=BaseResponse)
-async def student_profile(sid: int, user: dict = Depends(require_teacher)):
+def student_profile(sid: int, user: dict = Depends(require_teacher)):
     """学生画像"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_profile(sid)
@@ -161,7 +161,7 @@ async def student_profile(sid: int, user: dict = Depends(require_teacher)):
 
 
 @router.get("/students/{sid}/course-schedule", response_model=BaseResponse)
-async def student_course_schedule(sid: int, user: dict = Depends(require_teacher)):
+def student_course_schedule(sid: int, user: dict = Depends(require_teacher)):
     """学生课程表"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_course_schedule(sid)
@@ -169,7 +169,7 @@ async def student_course_schedule(sid: int, user: dict = Depends(require_teacher
 
 
 @router.get("/students/{sid}/resources", response_model=BaseResponse)
-async def student_resources(sid: int, user: dict = Depends(require_teacher)):
+def student_resources(sid: int, user: dict = Depends(require_teacher)):
     """学生学习资源"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_resources(sid)
@@ -177,7 +177,7 @@ async def student_resources(sid: int, user: dict = Depends(require_teacher)):
 
 
 @router.get("/students/{sid}/learning-path", response_model=BaseResponse)
-async def student_learning_path(sid: int, user: dict = Depends(require_teacher)):
+def student_learning_path(sid: int, user: dict = Depends(require_teacher)):
     """学生学习路径"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_learning_paths(sid)
@@ -185,7 +185,7 @@ async def student_learning_path(sid: int, user: dict = Depends(require_teacher))
 
 
 @router.get("/students/{sid}/quiz", response_model=BaseResponse)
-async def student_quiz(sid: int, user: dict = Depends(require_teacher)):
+def student_quiz(sid: int, user: dict = Depends(require_teacher)):
     """学生做题数据"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_quiz_data(sid)
@@ -193,7 +193,7 @@ async def student_quiz(sid: int, user: dict = Depends(require_teacher)):
 
 
 @router.get("/students/{sid}/assessment", response_model=BaseResponse)
-async def student_assessment(sid: int, user: dict = Depends(require_teacher)):
+def student_assessment(sid: int, user: dict = Depends(require_teacher)):
     """学生评估报告"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_assessments(sid)
@@ -201,7 +201,7 @@ async def student_assessment(sid: int, user: dict = Depends(require_teacher)):
 
 
 @router.get("/students/{sid}/analytics/{metric}", response_model=BaseResponse)
-async def student_analytics(
+def student_analytics(
     sid: int, metric: str, user: dict = Depends(require_teacher)
 ):
     """学生学情分析指标"""
@@ -217,7 +217,7 @@ async def student_analytics(
 
 
 @router.get("/students/{sid}/activities", response_model=BaseResponse)
-async def student_activities(sid: int, user: dict = Depends(require_teacher)):
+def student_activities(sid: int, user: dict = Depends(require_teacher)):
     """学生活跃度"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_activities(sid)
@@ -225,7 +225,7 @@ async def student_activities(sid: int, user: dict = Depends(require_teacher)):
 
 
 @router.get("/students/{sid}/errors", response_model=BaseResponse)
-async def student_errors(sid: int, user: dict = Depends(require_teacher)):
+def student_errors(sid: int, user: dict = Depends(require_teacher)):
     """学生错题本"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_error_notes(sid)
@@ -233,7 +233,7 @@ async def student_errors(sid: int, user: dict = Depends(require_teacher)):
 
 
 @router.get("/students/{sid}/grades", response_model=BaseResponse)
-async def student_grades(sid: int, user: dict = Depends(require_teacher)):
+def student_grades(sid: int, user: dict = Depends(require_teacher)):
     """学生成绩"""
     _assert_student(user["id"], sid)
     data = student_monitor_service.get_grades(sid)

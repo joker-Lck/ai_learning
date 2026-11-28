@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Brain, Router, Lightbulb, TrendingUp,
-  UserCheck, Database, Bell,
+  UserCheck, Database, User, LogOut,
   FileText, Video, BarChart3,
   ArrowRight, Clock, Zap, Users, ChevronRight,
   Sparkles, Target, X, GitBranch, FileCode, Code, BookOpen,
@@ -16,6 +16,7 @@ import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Responsi
 import type { ModuleType, NavigationContext } from './modules/types';
 import { computeRadarData } from '@/lib/radar';
 import { DashboardBackground } from './shared/BackgroundEffects';
+import ThemeToggle from './shared/ThemeToggle';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import api from '@/lib/api';
 
@@ -313,24 +314,43 @@ function ResourcePreview({ resource, onClose }: { resource: ApiResource | null; 
 
   return (
     <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <motion.div className="relative w-full max-w-3xl max-h-[85vh] glass-dark rounded-2xl overflow-hidden flex flex-col" initial={{ scale: 0.92, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.25, ease: [0.25, 0.46, 0.45, 0.94] }}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-glass">
+      <div className="absolute inset-0" style={{ background: 'var(--overlay)', backdropFilter: 'blur(6px)' }} onClick={onClose} />
+      <motion.div
+        className="relative w-full max-w-3xl max-h-[85vh] rounded-sm overflow-hidden flex flex-col border"
+        style={{ background: 'var(--panel)', borderColor: 'var(--line-strong)', boxShadow: 'var(--shadow-card)' }}
+        initial={{ scale: 0.95, opacity: 0, y: 16 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.97, opacity: 0 }} transition={{ duration: 0.22, ease: [0.25, 0.46, 0.45, 0.94] }}
+      >
+        {/* 窗口标题栏 */}
+        <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--line)]" style={{ background: 'var(--panel-2)' }}>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center"><Icon className={`w-4 h-4 ${typeInfo.color}`} /></div>
+            <div className="w-8 h-8 rounded-sm border border-[var(--line)] flex items-center justify-center text-[var(--accent)]" style={{ background: 'var(--accent-soft)' }}>
+              <Icon className="w-4 h-4" />
+            </div>
             <div className="min-w-0">
-              <h3 className="text-base font-semibold text-white truncate">{resource.title}</h3>
-              <span className="text-xs text-white/30">{typeInfo.label}{resource.subject && ` · ${resource.subject}`}{resource.topic && ` - ${resource.topic}`}</span>
+              <h3 className="text-sm font-semibold text-[var(--ink)] truncate">{resource.title}</h3>
+              <span className="text-[11px] font-mono tracking-[0.08em] text-[var(--ink-3)]">{typeInfo.label}{resource.subject && ` · ${resource.subject}`}{resource.topic && ` - ${resource.topic}`}</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {hasMedia && <button onClick={() => window.open(mediaUrl, '_blank')} className="p-2 rounded-lg glass-button text-white/35 hover:text-white"><Maximize2 className="w-4 h-4" /></button>}
-            <button onClick={onClose} className="p-2 rounded-lg glass-button text-white/35 hover:text-white"><X className="w-4 h-4" /></button>
+            {hasMedia && (
+              <button
+                onClick={() => window.open(mediaUrl, '_blank')}
+                className="p-2 rounded-sm border border-[var(--line)] text-[var(--ink-3)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-2 rounded-sm border border-[var(--line)] text-[var(--ink-3)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5">
-          {hasMedia && isVideo && <video controls autoPlay src={mediaUrl} className="w-full rounded-xl glass mb-4" style={{ maxHeight: 400 }} />}
-          {hasMedia && isSvg && <iframe src={mediaUrl} className="w-full rounded-xl glass mb-4 bg-[var(--panel)]" style={{ height: 400 }} title={resource.title} />}
+          {hasMedia && isVideo && <video controls autoPlay src={mediaUrl} className="w-full rounded-sm border border-[var(--line)] mb-4" style={{ maxHeight: 400 }} />}
+          {hasMedia && isSvg && <iframe src={mediaUrl} className="w-full rounded-sm border border-[var(--line)] mb-4" style={{ height: 400, background: 'var(--panel)' }} title={resource.title} />}
           <MarkdownRenderer content={markdown} />
         </div>
       </motion.div>
@@ -414,26 +434,57 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
   };
 
   return (
-    <header className="flex items-start justify-between mb-8">
-      <div>
-        <h1 className="text-3xl font-bold text-white mb-2">{greeting}，{username}</h1>
-        <p className="text-white/35 text-sm">{weak ? `上次你在「${weak}」这里停下的，继续吧？` : '准备好开始今天的学习了吗？'}</p>
-      </div>
-      <div className="flex items-center gap-4">
-        <button className="relative w-9 h-9 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-white/30 hover:text-white/50 transition-colors">
-          <Bell className="w-4 h-4" />
-          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-purple-500" />
-        </button>
-        <div className="text-right">
-          <div className="text-xs text-white/30">{new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}</div>
-          <div className="text-sm text-white/50 mt-0.5">
-            已学习 <span className="text-purple-400 font-semibold">{loginDays}</span> 天
-            {' · '}
-            今日 <span className="text-purple-400 font-semibold">{fmt(sessionMinutes)}</span>
-            {' · '}
-            累计 <span className="text-purple-400 font-semibold">{fmt(totalMinutes + sessionMinutes)}</span>
-          </div>
+    <header className="flex items-start justify-between gap-8 mb-6">
+      <div className="min-w-0">
+        <div className="tech-kicker mb-2">
+          {`// ${new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' })} · WORKSPACE`}
         </div>
+        <h1 className="text-2xl font-bold text-[var(--ink)] mb-1.5 tracking-wide">{greeting}，{username}</h1>
+        <p className="text-sm text-[var(--ink-2)] mb-4">{weak ? `上次你在「${weak}」这里停下的，继续吧？` : '准备好开始今天的学习了吗？'}</p>
+        {/* 学习数据状态条 */}
+        <div className="inline-flex items-stretch border border-[var(--line)] rounded-sm overflow-hidden">
+          {[
+            { label: 'DAYS', value: String(loginDays), unit: '天' },
+            { label: 'TODAY', value: fmt(sessionMinutes), unit: '' },
+            { label: 'TOTAL', value: fmt(totalMinutes + sessionMinutes), unit: '' },
+          ].map(({ label, value, unit }) => (
+            <div key={label} className="px-3.5 py-1.5 border-l first:border-l-0 border-[var(--line)]">
+              <div className="text-[9px] font-mono tracking-[0.18em] text-[var(--ink-3)] leading-none mb-1">{label}</div>
+              <div className="text-sm font-mono font-semibold text-[var(--accent)] leading-none">
+                {value}<span className="text-[10px] text-[var(--ink-3)] ml-0.5">{unit}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 右上角工具区 — 主题切换 + 用户 */}
+      <div className="flex items-center gap-2.5 flex-shrink-0">
+        <ThemeToggle />
+        <div
+          className="flex items-center gap-2 px-3.5 py-2 rounded-sm border border-[var(--line)]"
+          style={{ background: 'var(--glass-bg)' }}
+        >
+          <User className="w-3.5 h-3.5 text-[var(--accent)]" />
+          <span className="text-xs font-mono tracking-[0.06em] text-[var(--ink-2)] max-w-[96px] truncate">{username}</span>
+        </div>
+        <button
+          onClick={() => {
+            localStorage.removeItem('auth_token');
+            localStorage.removeItem('is_guest');
+            localStorage.removeItem('user_info');
+            window.location.href = '/';
+          }}
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-sm border text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200"
+          style={{
+            background: 'var(--glass-bg)',
+            borderColor: 'color-mix(in srgb, var(--danger) 45%, transparent)',
+            color: 'var(--danger)',
+          }}
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>退出</span>
+        </button>
       </div>
     </header>
   );
@@ -862,17 +913,22 @@ function SuggestionCard({ recommendations, onNavigateModule, compact, dueNotes, 
 
 function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType, ctx?: NavigationContext) => void }) {
   const quickItems = [
-    { label: 'AI 问答', icon: Lightbulb, bg: 'bg-amber-500/15', border: 'border-amber-400/30 hover:border-amber-400/50', iconBg: 'bg-amber-500/10', iconText: 'text-amber-400', labelText: 'text-amber-300', moduleId: 'tutor' as ModuleType },
-    { label: '学习资源', icon: Brain, bg: 'bg-cyan-500/15', border: 'border-cyan-400/30 hover:border-cyan-400/50', iconBg: 'bg-cyan-500/10', iconText: 'text-cyan-400', labelText: 'text-cyan-300', moduleId: 'resources' as ModuleType },
-    { label: '学习路径', icon: Router, bg: 'bg-blue-500/15', border: 'border-blue-400/30 hover:border-blue-400/50', iconBg: 'bg-blue-500/10', iconText: 'text-blue-400', labelText: 'text-blue-300', moduleId: 'path' as ModuleType },
-    { label: '学习画像', icon: BarChart3, bg: 'bg-emerald-500/15', border: 'border-emerald-400/30 hover:border-emerald-400/50', iconBg: 'bg-emerald-500/10', iconText: 'text-emerald-400', labelText: 'text-emerald-300', moduleId: 'profile' as ModuleType },
-    { label: '在线做题', icon: CheckSquare, bg: 'bg-amber-500/15', border: 'border-amber-400/30 hover:border-amber-400/50', iconBg: 'bg-amber-500/10', iconText: 'text-amber-400', labelText: 'text-amber-300', moduleId: 'quiz' as ModuleType },
-    { label: '学情分析', icon: PieChart, bg: 'bg-indigo-500/15', border: 'border-indigo-400/30 hover:border-indigo-400/50', iconBg: 'bg-indigo-500/10', iconText: 'text-indigo-400', labelText: 'text-indigo-300', moduleId: 'analytics' as ModuleType },
-    { label: '学习小组', icon: Users, bg: 'bg-violet-500/15', border: 'border-violet-400/30 hover:border-violet-400/50', iconBg: 'bg-violet-500/10', iconText: 'text-violet-400', labelText: 'text-violet-300', moduleId: 'collaboration' as ModuleType },
-    { label: '知识库', icon: Database, bg: 'bg-rose-500/15', border: 'border-rose-400/30 hover:border-rose-400/50', iconBg: 'bg-rose-500/10', iconText: 'text-rose-400', labelText: 'text-rose-300', moduleId: 'rag' as ModuleType },
+    { label: 'AI 问答', desc: '多轮对话 · 知识库增强答疑', icon: Lightbulb, moduleId: 'tutor' as ModuleType },
+    { label: '学习资源', desc: '7 种资源类型一键生成', icon: Brain, moduleId: 'resources' as ModuleType },
+    { label: '学习路径', desc: '自动规划最优学习计划', icon: Router, moduleId: 'path' as ModuleType },
+    { label: '学习画像', desc: '9 维度动态能力画像', icon: BarChart3, moduleId: 'profile' as ModuleType },
+    { label: '在线做题', desc: '自适应出题 · 错题重练', icon: CheckSquare, moduleId: 'quiz' as ModuleType },
+    { label: '学情分析', desc: '数据统计与趋势图表', icon: PieChart, moduleId: 'analytics' as ModuleType },
+    { label: '学习小组', desc: '智能体协同动态', icon: Users, moduleId: 'collaboration' as ModuleType },
+    { label: '知识库', desc: '文档上传 · 混合检索', icon: Database, moduleId: 'rag' as ModuleType },
   ];
   return (
     <div className="mb-6">
+      <div className="flex items-center gap-3 mb-3">
+        <div className="tech-kicker">{'// MODULES'}</div>
+        <div className="flex-1 h-px" style={{ background: 'var(--line)' }} />
+        <div className="tech-mono text-[10px] tracking-[0.18em] text-[var(--ink-3)]">08 ONLINE</div>
+      </div>
       <div className="grid grid-cols-4 gap-3">
         {quickItems.map((item, i) => {
           const Icon = item.icon;
@@ -881,14 +937,36 @@ function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType
               key={item.label}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05, duration: 0.3 }}
+              transition={{ delay: i * 0.04, duration: 0.3 }}
               onClick={() => onNavigateModule(item.moduleId)}
-              className={`flex flex-col items-center gap-2.5 p-4 rounded-xl border transition-all hover:scale-[1.03] ${item.bg} ${item.border}`}
+              className="group text-left tech-card tech-card-hover overflow-hidden"
             >
-              <div className={`w-10 h-10 rounded-lg ${item.iconBg} ${item.iconText} flex items-center justify-center`}>
-                <Icon className="w-5 h-5" />
+              {/* 窗口标题栏 */}
+              <div
+                className="flex items-center gap-2 px-3 py-1.5 border-b border-[var(--line)]"
+                style={{ background: 'var(--panel-2)' }}
+              >
+                <span className="tech-mono text-[10px] tracking-[0.14em] text-[var(--accent)]">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="text-xs font-semibold text-[var(--ink)] tracking-wide flex-1">{item.label}</span>
+                <span
+                  className="w-1.5 h-1.5 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"
+                  style={{ background: 'var(--accent)', boxShadow: 'var(--glow)' }}
+                />
               </div>
-              <span className={`text-xs font-medium ${item.labelText}`}>{item.label}</span>
+              {/* 内容 */}
+              <div className="flex items-center gap-3 px-3.5 py-3">
+                <div
+                  className="w-9 h-9 rounded-sm border border-[var(--line)] flex items-center justify-center flex-shrink-0 text-[var(--accent)] group-hover:border-[var(--accent)] transition-colors"
+                  style={{ background: 'var(--accent-soft)' }}
+                >
+                  <Icon className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] leading-snug text-[var(--ink-3)] group-hover:text-[var(--ink-2)] transition-colors">
+                  {item.desc}
+                </span>
+              </div>
             </motion.button>
           );
         })}
@@ -1075,71 +1153,21 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
       setLoading(false);
       return;
     }
+    // 快速接口决定首屏；AI 接口走大模型可能要几十秒到几分钟，放后台追加，
+    // 否则 Promise.allSettled 会一直卡在「加载工作台数据...」进不去
     const loadAll = async () => {
       setLoading(true);
       try {
-        const [resRes, recRes, profileRes, statsRes, dueRes, pathRes] = await Promise.allSettled([
+        const [resRes, profileRes, statsRes, dueRes] = await Promise.allSettled([
           api.getResources({ limit: 12 }),
-          api.getLearningRecommendations(),
           api.getProfile(),
           api.getDashboardStats(),
           api.getReviewDue(undefined, 50),
-          api.getAutoLearningPath(),
         ]);
 
         if (resRes.status === 'fulfilled' && (resRes.value as any)?.success) {
           setResources((resRes.value as any).data.resources || []);
         }
-
-        // 构建建议列表
-        const mapped: any[] = [];
-        if (recRes.status === 'fulfilled' && (recRes.value as any)?.success) {
-          const raw = (recRes.value as any).data.recommendations || [];
-          for (const r of raw) {
-            mapped.push({
-              topic: r.topic || r.name || '',
-              reason: r.reason || '',
-              resource_type: r.resource_type || r.type || '',
-              priority: r.priority,
-              type: r.type || '',
-              category: r.category || '',
-              action: r.action || '',
-              detail: r.detail || '',
-            });
-          }
-        }
-
-        // 合并学习路径步骤到建议中（独立于推荐接口）
-        if (pathRes.status === 'fulfilled' && (pathRes.value as any)?.success) {
-          const pathData = (pathRes.value as any).data;
-          const path = pathData?.path;
-          if (path?.steps?.length) {
-            const goalName = path.goal || '学习路径';
-            const pathSteps = path.steps.slice(0, 3).map((s: any, i: number) => ({
-              topic: s.title || `步骤 ${s.step_number || i + 1}`,
-              reason: s.description || '',
-              resource_type: String(s.step_number || i + 1),
-              priority: 0.55,
-              type: 'path_step',
-              category: 'path_step',
-              action: 'path_step',
-              detail: s.estimated_time || '',
-            }));
-            const pathHeader = {
-              topic: goalName,
-              reason: `共 ${path.total_steps || path.steps.length} 步 · ${path.estimated_duration || ''}`,
-              resource_type: '',
-              priority: 0.6,
-              type: 'path_info',
-              category: 'path_step',
-              action: 'path_step',
-              detail: '',
-            };
-            mapped.push(pathHeader, ...pathSteps);
-          }
-        }
-
-        setRecommendations(mapped);
         if (profileRes.status === 'fulfilled' && (profileRes.value as any)?.success) {
           const pData = (profileRes.value as any).data;
           setProfile(pData?.profile || pData || null);
@@ -1157,6 +1185,67 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
 
       loadActivityLogs();
       setLoading(false);
+
+      loadAiSuggestions();
+    };
+
+    // 学习建议 + 学习路径（会调 LLM）：逐个到达即合并展示，互不等待
+    const loadAiSuggestions = () => {
+      let recRaw: any[] | null = null;
+      let pathRaw: any = null;
+
+      const flush = () => {
+        if (recRaw === null && pathRaw === null) return;
+        const mapped: any[] = [];
+        for (const r of recRaw || []) {
+          mapped.push({
+            topic: r.topic || r.name || '',
+            reason: r.reason || '',
+            resource_type: r.resource_type || r.type || '',
+            priority: r.priority,
+            type: r.type || '',
+            category: r.category || '',
+            action: r.action || '',
+            detail: r.detail || '',
+          });
+        }
+        const path = pathRaw;
+        if (path?.steps?.length) {
+          const goalName = path.goal || '学习路径';
+          const pathSteps = path.steps.slice(0, 3).map((s: any, i: number) => ({
+            topic: s.title || `步骤 ${s.step_number || i + 1}`,
+            reason: s.description || '',
+            resource_type: String(s.step_number || i + 1),
+            priority: 0.55,
+            type: 'path_step',
+            category: 'path_step',
+            action: 'path_step',
+            detail: s.estimated_time || '',
+          }));
+          const pathHeader = {
+            topic: goalName,
+            reason: `共 ${path.total_steps || path.steps.length} 步 · ${path.estimated_duration || ''}`,
+            resource_type: '',
+            priority: 0.6,
+            type: 'path_info',
+            category: 'path_step',
+            action: 'path_step',
+            detail: '',
+          };
+          mapped.push(pathHeader, ...pathSteps);
+        }
+        setRecommendations(mapped);
+      };
+
+      api.getLearningRecommendations().then((r: any) => {
+        recRaw = (r?.success && r.data?.recommendations) || [];
+        flush();
+      }).catch(() => { recRaw = []; flush(); });
+
+      api.getAutoLearningPath().then((r: any) => {
+        pathRaw = r?.data?.path || null;
+        flush();
+      }).catch(() => { pathRaw = null; flush(); });
     };
 
     loadAll();

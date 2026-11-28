@@ -12,18 +12,18 @@
 
 :root,
 [data-theme='dark'] {
-  /* 基底 */
-  --bg: #000000;
-  --panel: #0a0a0a;
-  --panel-2: #101010;
-  --panel-3: #161616;
-  --overlay: rgba(0, 0, 0, 0.72);
+  /* 基底 — 石墨黑（比纯黑更轻） */
+  --bg: #121214;
+  --panel: #1a1a1d;
+  --panel-2: #202024;
+  --panel-3: #27272b;
+  --overlay: rgba(0, 0, 0, 0.68);
 
-  /* 文字 */
+  /* 文字 — 加深/加实，提升对比 */
   --ink: #ffffff;
-  --ink-2: #b3b3b3;
-  --ink-3: #7a7a7a;
-  --ink-4: #4a4a4a;
+  --ink-2: #cfcfd4;
+  --ink-3: #a2a2aa;
+  --ink-4: #74747e;
 
   /* Tailwind alpha 通道映射（text-white / bg-white/xx 自动适配） */
   --white-rgb: 255 255 255;
@@ -63,20 +63,20 @@
 }
 
 [data-theme='light'] {
-  /* 基底 — 暖白纸面 */
-  --bg: #f2f1ec;
+  /* 基底 — 近白纸面（更淡） */
+  --bg: #fafafa;
   --panel: #ffffff;
-  --panel-2: #faf9f5;
-  --panel-3: #ebeae3;
-  --overlay: rgba(240, 239, 233, 0.78);
+  --panel-2: #f5f5f5;
+  --panel-3: #ededed;
+  --overlay: rgba(250, 250, 250, 0.8);
 
-  /* 文字 — 墨色 */
-  --ink: #121212;
-  --ink-2: #454545;
-  --ink-3: #7c7c72;
-  --ink-4: #a8a89e;
+  /* 文字 — 加深，提升对比 */
+  --ink: #000000;
+  --ink-2: #2b2b2b;
+  --ink-3: #555555;
+  --ink-4: #7a7a7a;
 
-  --white-rgb: 22 22 22;
+  --white-rgb: 14 14 14;
   --black-rgb: 0 0 0;
 
   /* 强调色 — 焦糖琥珀（保证浅底对比度） */
@@ -574,6 +574,20 @@ h1, h2, h3, h4, h5, h6 {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
 }
+
+/* ==================== 文字对比度增强 ====================
+   低透明度文字统一加实，避免「字太淡」 */
+
+.text-white\/15 { color: rgb(var(--white-rgb) / 0.32); }
+.text-white\/20 { color: rgb(var(--white-rgb) / 0.38); }
+.text-white\/25 { color: rgb(var(--white-rgb) / 0.44); }
+.text-white\/30 { color: rgb(var(--white-rgb) / 0.52); }
+.text-white\/35 { color: rgb(var(--white-rgb) / 0.56); }
+.text-white\/40 { color: rgb(var(--white-rgb) / 0.64); }
+.text-white\/45 { color: rgb(var(--white-rgb) / 0.68); }
+.text-white\/50 { color: rgb(var(--white-rgb) / 0.74); }
+.text-white\/55 { color: rgb(var(--white-rgb) / 0.78); }
+.text-white\/60 { color: rgb(var(--white-rgb) / 0.82); }
 
 /* ==================== Markdown 渲染 ==================== */
 

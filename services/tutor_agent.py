@@ -174,13 +174,19 @@ class TutorAgent:
                 # 6.5 反思验证：评估答案质量，低分触发二次检索重新生成
                 try:
                     from services.reflector import reflector
+                    # 核对用完整答案：summary 是改写过的，字面与上下文对不上，
+                    # 只核摘要会把有据可依的答案误判成幻觉。
                     answer_text_for_reflect = answer_data.get('text_answer', {})
                     if isinstance(answer_text_for_reflect, dict):
-                        answer_text_for_reflect = answer_text_for_reflect.get('summary', str(answer_text_for_reflect))
+                        _parts = [
+                            str(answer_text_for_reflect.get('summary') or ''),
+                            str(answer_text_for_reflect.get('detailed_explanation') or ''),
+                        ]
+                        answer_text_for_reflect = "\n".join(p for p in _parts if p) or str(answer_text_for_reflect)
                     reflection = reflector.reflect_and_improve(
                         query=question,
                         answer=str(answer_text_for_reflect),
-                        context=merged_context[:3000],
+                        context=merged_context[:8000],
                         user_id=user_id
                     )
                     if reflection.get("improved"):
@@ -245,9 +251,15 @@ class TutorAgent:
                 # 6.7 忠实度门控（T3）：句级归因核查 + 证据不足拒答降级
                 try:
                     from services.faithfulness_verifier import faithfulness_verifier
+                    # 核对完整答案而非仅 summary：摘要是改写过的一句话，
+                    # 词面与教材原文对不上，只核摘要会把有据可依的答案判成伪忠实。
                     answer_text_for_faith = answer_data.get('text_answer', {})
                     if isinstance(answer_text_for_faith, dict):
-                        answer_text_for_faith = answer_text_for_faith.get('summary', str(answer_text_for_faith))
+                        _fp = [
+                            str(answer_text_for_faith.get('summary') or ''),
+                            str(answer_text_for_faith.get('detailed_explanation') or ''),
+                        ]
+                        answer_text_for_faith = "\n".join(p for p in _fp if p) or str(answer_text_for_faith)
                     rag_docs_for_faith = relevant_memories.get('rag_docs', [])
                     if rag_docs_for_faith and answer_text_for_faith:
                         faith_report = faithfulness_verifier.verify(
@@ -428,12 +440,14 @@ class TutorAgent:
                 parts.append("历史对话:\n" + "\n".join(eps))
 
         # 注入 RAG 知识文档
+        # 每篇只给 300 字等于没给：模型拿不到正文就只能凭自身知识作答，
+        # 于是答案与上下文对不上，证据分必然低，进而反复重生成。
         rag_docs = relevant_memories.get('rag_docs', [])
         if rag_docs:
             doc_parts = []
-            for doc in rag_docs[:2]:
+            for doc in rag_docs[:4]:
                 title = doc.get('title', '未知文档')
-                content = doc.get('content_text', '')[:300]
+                content = doc.get('content_text', '')[:1500]
                 method = doc.get('retrieval_method', '')
                 doc_parts.append(f"- [{title}]({method}): {content}")
             if doc_parts:

@@ -230,6 +230,15 @@ class FaithfulnessVerifier:
                 if score > best_score:
                     best_score, best_idx, best_ev = score, doc_idx, ev_sent
 
+            # 一个论断常由多句证据共同支撑，只比对单个最佳句会漏判。
+            # 对全部证据整体再评一次，取两者较高分。
+            if ev_all:
+                score_all = self._support_score(sent, sent_words, ev_all)
+                if score_all > best_score:
+                    best_score = score_all
+                    if not best_ev:
+                        best_ev = ev_all[:200]
+
             missing = self._missing_numbers(sent, best_ev, ev_all) if best_ev \
                 else self._extract_numbers(sent)
 

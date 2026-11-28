@@ -1,15 +1,10 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useState, useRef, useCallback } from 'react';
-import {
-  GraduationCap, Brain, Router, Lightbulb, TrendingUp,
-  UserCheck, ArrowRight, Database, ChevronDown,
-} from 'lucide-react';
+import { useEffect } from 'react';
+import { ArrowRight, X } from 'lucide-react';
 import { useDashboard } from './modules/useDashboard';
-import { STATS } from './modules/constants';
 import type { ModuleType, NavigationContext } from './modules/types';
-import { FullBackground } from './shared/BackgroundEffects';
 import ProfileModule from './modules/ProfileModule';
 import ResourcesModule from './modules/ResourcesModule';
 import PathModule from './modules/PathModule';
@@ -20,40 +15,17 @@ import CollaborationModule from './modules/CollaborationModule';
 import QuizModule from './modules/QuizModule';
 import AnalyticsModule from './modules/AnalyticsModule';
 import WorkSpaceSection from './WorkSpaceSection';
+import ThemeToggle from './shared/ThemeToggle';
 
-// 页面过渡动画 — 阻尼感
-const pageTransition = {
-  duration: 0.6,
-  ease: [0.22, 1, 0.36, 1],
-};
-
-const pageVariants = {
-  enter: (direction: number) => ({
-    y: direction > 0 ? '100%' : '-100%',
-    opacity: 0,
-    scale: 0.96,
-  }),
-  center: { y: 0, opacity: 1, scale: 1 },
-  exit: (direction: number) => ({
-    y: direction > 0 ? '-100%' : '100%',
-    opacity: 0,
-    scale: 0.96,
-  }),
-};
-
-// 模块弹窗动画
+// 模块覆盖层动画
 const overlayVariants = {
-  hidden: { opacity: 0, y: 40, scale: 0.97 },
-  visible: { opacity: 1, y: 0, scale: 1 },
-  exit: { opacity: 0, y: 20, scale: 0.97 },
+  hidden: { opacity: 0, y: 28 },
+  visible: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: 16 },
 };
 
 export default function DashboardContent() {
   const d = useDashboard();
-  const [currentSection, setCurrentSection] = useState(0);
-  const [direction, setDirection] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const wheelTimeout = useRef<NodeJS.Timeout | null>(null);
 
   const requireLogin = (callback: () => void) => {
     const hasToken = !!localStorage.getItem('auth_token');
@@ -65,101 +37,6 @@ export default function DashboardContent() {
     }
     callback();
   };
-
-  // 带阻尼的页面切换（只有 0 和 1 两页）
-  const goToSection = useCallback((index: number) => {
-    if (isAnimating) return;
-    if (index < 0 || index > 1) return;
-    if (index === currentSection) return;
-
-    setIsAnimating(true);
-    setDirection(index > currentSection ? 1 : -1);
-    setCurrentSection(index);
-    setTimeout(() => setIsAnimating(false), 700);
-  }, [currentSection, isAnimating]);
-
-  // 鼠标滚轮切换（带防抖阻尼）
-  useEffect(() => {
-    const handleWheel = (e: WheelEvent) => {
-      // 如果有模块打开，不拦截滚轮（让模块内容滚动）
-      if (d.activeModule) return;
-      e.preventDefault();
-      if (isAnimating) return;
-      if (wheelTimeout.current) return;
-
-      wheelTimeout.current = setTimeout(() => {
-        wheelTimeout.current = null;
-      }, 800);
-
-      const delta = e.deltaY;
-      if (Math.abs(delta) < 30) return;
-
-      if (delta > 0 && currentSection < 1) {
-        goToSection(currentSection + 1);
-      } else if (delta < 0 && currentSection > 0) {
-        goToSection(currentSection - 1);
-      }
-    };
-
-    const container = document.querySelector('[data-dashboard-container]');
-    if (container) {
-      container.addEventListener('wheel', handleWheel as unknown as EventListener, { passive: false });
-      return () => container.removeEventListener('wheel', handleWheel as unknown as EventListener);
-    }
-  }, [currentSection, isAnimating, goToSection, d.activeModule]);
-
-  // 触摸滑动切换
-  useEffect(() => {
-    let touchStartY = 0;
-    let touchStartTime = 0;
-
-    const handleTouchStart = (e: TouchEvent) => {
-      touchStartY = e.touches[0]?.clientY ?? 0;
-      touchStartTime = Date.now();
-    };
-
-    const handleTouchEnd = (e: TouchEvent) => {
-      if (d.activeModule) return;
-      if (isAnimating) return;
-      const touchEndY = e.changedTouches[0]?.clientY ?? 0;
-      const deltaY = touchStartY - touchEndY;
-      const deltaTime = Date.now() - touchStartTime;
-
-      if (Math.abs(deltaY) < 50 || deltaTime > 500) return;
-
-      if (deltaY > 0 && currentSection < 1) {
-        goToSection(currentSection + 1);
-      } else if (deltaY < 0 && currentSection > 0) {
-        goToSection(currentSection - 1);
-      }
-    };
-
-    const container = document.querySelector('[data-dashboard-container]');
-    if (container) {
-      container.addEventListener('touchstart', handleTouchStart as unknown as EventListener, { passive: true });
-      container.addEventListener('touchend', handleTouchEnd as unknown as EventListener, { passive: true });
-      return () => {
-        container.removeEventListener('touchstart', handleTouchStart as unknown as EventListener);
-        container.removeEventListener('touchend', handleTouchEnd as unknown as EventListener);
-      };
-    }
-  }, [currentSection, isAnimating, goToSection, d.activeModule]);
-
-  // 键盘切换
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (d.activeModule) return;
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-        e.preventDefault();
-        if (currentSection < 1) goToSection(currentSection + 1);
-      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-        e.preventDefault();
-        if (currentSection > 0) goToSection(currentSection - 1);
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [currentSection, goToSection, d.activeModule]);
 
   // ESC 关闭模块
   useEffect(() => {
@@ -179,8 +56,6 @@ export default function DashboardContent() {
       if (ctx?.learningGoal) d.setLearningGoal(ctx.learningGoal);
       if (ctx?.tutorSubject) d.setTutorSubject(ctx.tutorSubject);
       d.setActiveModule(moduleId);
-      // 切换到工作台页
-      if (currentSection !== 1) goToSection(1);
     });
   };
 
@@ -264,132 +139,54 @@ export default function DashboardContent() {
   };
 
   return (
-    <div className="relative h-screen overflow-hidden bg-[var(--bg)]" data-dashboard-container>
+    <div className="relative h-screen overflow-hidden" data-dashboard-container style={{ background: 'var(--bg)' }}>
+      {/* 工作台（唯一主页面） */}
+      <WorkSpaceSection onNavigateModule={navigateToModule} />
 
-      <AnimatePresence initial={false} custom={direction} mode="wait">
-        {/* Page 0: Hero — 装饰背景 */}
-        {currentSection === 0 && (
-          <motion.section
-            key="hero"
-            custom={direction}
-            variants={pageVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={pageTransition}
-            className="absolute inset-0 flex items-center justify-center px-6"
-          >
-            <FullBackground />
-            <div className="max-w-3xl mx-auto text-center">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
-              >
-                <div className="tech-kicker mb-6">{'// MULTI-AGENT CORE · V9.1'}</div>
-
-                <h1 className="glitch text-6xl md:text-7xl lg:text-8xl font-bold mb-10 leading-none">
-                  <span className="block" data-text="多模态 AI">多模态 AI</span>
-                  <span className="block text-[var(--accent)]" data-text="教学智能体">教学智能体</span>
-                </h1>
-
-                <p className="text-white/40 text-xl md:text-2xl mb-14 max-w-2xl mx-auto leading-relaxed">
-                  6 大智能体协同工作，7 种资源类型一键生成，构建专属你的沉浸式学习体验
-                </p>
-
-                <motion.button
-                  onClick={() => goToSection(1)}
-                  className="btn-solid px-8 py-4 text-lg"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <GraduationCap className="w-5 h-5" />
-                  进入学习看板
-                </motion.button>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.6 }}
-                className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-6"
-              >
-                {STATS.map((stat) => {
-                  const Icon = stat.icon;
-                  return (
-                    <div key={stat.label} className="text-center border border-[var(--line)] rounded-sm py-5" style={{ background: 'var(--glass-bg)' }}>
-                      <Icon className={`w-6 h-6 mx-auto mb-3 text-[var(--accent)]`} />
-                      <div className="text-4xl font-bold font-mono text-white">{stat.value}</div>
-                      <div className="text-xs text-white/30 mt-2 tracking-[0.18em] uppercase font-mono">{stat.label}</div>
-                    </div>
-                  );
-                })}
-              </motion.div>
-
-              {/* 状态行 */}
-              <div className="mt-10 status-line flex items-center justify-center gap-3">
-                <span className="w-1.5 h-1.5 rounded-full animate-blink" style={{ background: 'var(--accent)' }} />
-                <span className="k">SYSTEM.STATUS</span> = &quot;READY&quot; · <span className="k">AGENTS.ACTIVE</span> = 6
-              </div>
-            </div>
-
-            <motion.div
-              className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 cursor-pointer"
-              onClick={() => goToSection(1)}
-              animate={{ y: [0, 8, 0] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <span className="text-[10px] text-white/20 tracking-widest uppercase">Scroll</span>
-              <ChevronDown className="w-4 h-4 text-white/20" />
-            </motion.div>
-          </motion.section>
-        )}
-
-        {/* Page 1: 工作台（唯一的工作页面） */}
-        {currentSection === 1 && (
-          <motion.section
-            key="workspace"
-            custom={direction}
-            variants={pageVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={pageTransition}
-            className="absolute inset-0"
-          >
-            <WorkSpaceSection onNavigateModule={navigateToModule} />
-          </motion.section>
-        )}
-      </AnimatePresence>
-
-      {/* 模块内容覆盖层（从工作台内部打开） */}
+      {/* 模块覆盖层 — 完全不透明，避免底层内容干扰阅读 */}
       <AnimatePresence>
-        {d.activeModule && currentSection === 1 && (
+        {d.activeModule && (
           <motion.div
             key="module-overlay"
             variants={overlayVariants}
             initial="hidden"
             animate="visible"
             exit="exit"
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 z-30 bg-[var(--bg)]/95 backdrop-blur-sm overflow-y-auto"
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 z-30 overflow-y-auto"
+            style={{ background: 'var(--bg)' }}
           >
-            <div className="px-8 py-8 max-w-7xl mx-auto">
-              <motion.button
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.15, duration: 0.3 }}
+            {/* 顶部工具条 */}
+            <div
+              className="sticky top-0 z-10 flex items-center justify-between px-8 py-4 border-b"
+              style={{ background: 'var(--bg)', borderColor: 'var(--line)' }}
+            >
+              <button
                 onClick={() => d.setActiveModule(null)}
-                className="flex items-center gap-3 text-white/40 hover:text-white/70 mb-8 transition-colors"
+                className="flex items-center gap-2.5 px-4 py-2 rounded-sm border transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                style={{ borderColor: 'var(--line)', color: 'var(--ink-2)' }}
               >
-                <ArrowRight className="w-5 h-5 rotate-180" />
-                <span className="text-base">返回工作台</span>
-              </motion.button>
+                <ArrowRight className="w-4 h-4 rotate-180" />
+                <span className="text-sm font-medium tracking-wide">返回工作台</span>
+              </button>
+              <div className="flex items-center gap-2.5">
+                <ThemeToggle />
+                <button
+                  onClick={() => d.setActiveModule(null)}
+                  aria-label="关闭"
+                  className="p-2 rounded-sm border transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  style={{ borderColor: 'var(--line)', color: 'var(--ink-3)' }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
+            <div className="px-8 py-8 max-w-7xl mx-auto">
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1, duration: 0.35 }}
+                transition={{ delay: 0.06, duration: 0.3 }}
               >
                 {renderModule()}
               </motion.div>
@@ -397,29 +194,6 @@ export default function DashboardContent() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* 页面指示器（只有 2 个点） */}
-      <div className="fixed right-5 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end gap-1">
-        {[
-          { index: 0, label: '首页' },
-          { index: 1, label: '工作台' },
-        ].map(({ index, label }) => (
-          <button
-            key={index}
-            onClick={() => goToSection(index)}
-            className="group flex items-center gap-2 py-1"
-          >
-            <span className={`text-[10px] tracking-wide transition-all duration-300 ${
-              currentSection === index ? 'text-white/50 translate-x-0 opacity-100' : 'text-white/0 translate-x-2 opacity-0 group-hover:text-white/30 group-hover:translate-x-0 group-hover:opacity-100'
-            }`}>{label}</span>
-            <span className={`block rounded-full transition-all duration-300 ${
-              currentSection === index
-                ? 'w-2 h-6 bg-purple-400'
-                : 'w-1.5 h-1.5 bg-white/20 group-hover:bg-white/40 group-hover:scale-110'
-            }`} />
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

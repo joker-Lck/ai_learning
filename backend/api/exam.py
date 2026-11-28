@@ -86,7 +86,7 @@ async def _read_image(file: UploadFile) -> bytes:
 # ==================== A. 试卷生成与管理（教师） ====================
 
 @router.post("/papers/generate", response_model=BaseResponse)
-async def generate_paper(input_data: dict = Body(...), user: dict = Depends(require_teacher)):
+def generate_paper(input_data: dict = Body(...), user: dict = Depends(require_teacher)):
     """AI 组卷（预览用，不自动落库）"""
     params = dict(input_data)
     params["teacher_id"] = user["id"]
@@ -100,7 +100,7 @@ async def generate_paper(input_data: dict = Body(...), user: dict = Depends(requ
 
 
 @router.post("/papers", response_model=BaseResponse)
-async def save_paper(input_data: dict = Body(...), user: dict = Depends(require_teacher)):
+def save_paper(input_data: dict = Body(...), user: dict = Depends(require_teacher)):
     """保存试卷（新建）"""
     paper = dict(input_data)
     paper["teacher_id"] = user["id"]
@@ -109,7 +109,7 @@ async def save_paper(input_data: dict = Body(...), user: dict = Depends(require_
 
 
 @router.get("/papers", response_model=BaseResponse)
-async def list_papers(
+def list_papers(
     subject: str | None = Query(None),
     paper_type: str | None = Query(None),
     user: dict = Depends(require_teacher),
@@ -120,14 +120,14 @@ async def list_papers(
 
 
 @router.get("/papers/{paper_id}", response_model=BaseResponse)
-async def get_paper(paper_id: int, user: dict = Depends(require_teacher)):
+def get_paper(paper_id: int, user: dict = Depends(require_teacher)):
     """试卷详情（含题目）"""
     paper = _assert_paper_owner(paper_id, user["id"])
     return BaseResponse(success=True, data=paper)
 
 
 @router.put("/papers/{paper_id}", response_model=BaseResponse)
-async def update_paper(
+def update_paper(
     paper_id: int,
     input_data: dict = Body(...),
     user: dict = Depends(require_teacher),
@@ -139,14 +139,14 @@ async def update_paper(
 
 
 @router.delete("/papers/{paper_id}", response_model=BaseResponse)
-async def delete_paper(paper_id: int, user: dict = Depends(require_teacher)):
+def delete_paper(paper_id: int, user: dict = Depends(require_teacher)):
     """删除试卷"""
     result = exam_paper_service.delete_paper(paper_id, user["id"])
     return _resp(result)
 
 
 @router.post("/papers/{paper_id}/export", response_model=BaseResponse)
-async def export_paper(paper_id: int, user: dict = Depends(require_teacher)):
+def export_paper(paper_id: int, user: dict = Depends(require_teacher)):
     """导出可打印 DOCX 试卷（含答案解析）"""
     paper = _assert_paper_owner(paper_id, user["id"])
     result = exam_docx_service.export(paper, with_answers=True)
@@ -154,7 +154,7 @@ async def export_paper(paper_id: int, user: dict = Depends(require_teacher)):
 
 
 @router.get("/download/{filename}")
-async def download_file(filename: str, user: dict = Depends(require_auth)):
+def download_file(filename: str, user: dict = Depends(require_auth)):
     """下载导出文件（防目录穿越）"""
     safe_name = Path(filename).name
     file_path = Path("exports") / safe_name
@@ -167,7 +167,7 @@ async def download_file(filename: str, user: dict = Depends(require_auth)):
 # ==================== B. 发布到班级（教师） ====================
 
 @router.post("/papers/{paper_id}/assign", response_model=BaseResponse)
-async def assign_paper(
+def assign_paper(
     paper_id: int,
     input_data: dict = Body(...),
     user: dict = Depends(require_teacher),
@@ -185,14 +185,14 @@ async def assign_paper(
 
 
 @router.get("/assignments", response_model=BaseResponse)
-async def list_assignments(user: dict = Depends(require_teacher)):
+def list_assignments(user: dict = Depends(require_teacher)):
     """我发布的作业/考试列表"""
     rows = exam_paper_service.list_assignments(user["id"])
     return BaseResponse(success=True, data=rows)
 
 
 @router.get("/assignments/{assignment_id}", response_model=BaseResponse)
-async def get_assignment(assignment_id: int, user: dict = Depends(require_teacher)):
+def get_assignment(assignment_id: int, user: dict = Depends(require_teacher)):
     """发布详情（含试卷题目）"""
     a = _assert_assignment_owner(assignment_id, user["id"])
     paper = exam_paper_service.get_paper(a["paper_id"])
@@ -201,7 +201,7 @@ async def get_assignment(assignment_id: int, user: dict = Depends(require_teache
 
 
 @router.post("/assignments/{assignment_id}/close", response_model=BaseResponse)
-async def close_assignment(assignment_id: int, user: dict = Depends(require_teacher)):
+def close_assignment(assignment_id: int, user: dict = Depends(require_teacher)):
     """截止收卷"""
     result = exam_paper_service.close_assignment(assignment_id, user["id"])
     return _resp(result)
@@ -210,7 +210,7 @@ async def close_assignment(assignment_id: int, user: dict = Depends(require_teac
 # ==================== C. 提交与批改（教师为主） ====================
 
 @router.post("/submissions", response_model=BaseResponse)
-async def create_submission(input_data: dict = Body(...), user: dict = Depends(require_auth)):
+def create_submission(input_data: dict = Body(...), user: dict = Depends(require_auth)):
     """创建/获取作答记录：教师可代建；学生只能建自己的"""
     assignment_id = int(input_data.get("assignment_id") or 0)
     a = exam_paper_service.get_assignment(assignment_id)
@@ -229,7 +229,7 @@ async def create_submission(input_data: dict = Body(...), user: dict = Depends(r
 
 
 @router.get("/assignments/{assignment_id}/submissions", response_model=BaseResponse)
-async def list_submissions(assignment_id: int, user: dict = Depends(require_teacher)):
+def list_submissions(assignment_id: int, user: dict = Depends(require_teacher)):
     """提交列表（批改进度一览）"""
     _assert_assignment_owner(assignment_id, user["id"])
     rows = grading_service.list_submissions(assignment_id)
@@ -237,7 +237,7 @@ async def list_submissions(assignment_id: int, user: dict = Depends(require_teac
 
 
 @router.get("/submissions/{submission_id}", response_model=BaseResponse)
-async def get_submission(submission_id: int, user: dict = Depends(require_auth)):
+def get_submission(submission_id: int, user: dict = Depends(require_auth)):
     """提交详情（逐题作答 + 批改结果）"""
     sub = _get_submission_or_404(submission_id)
     _check_submission_access(sub, user)
@@ -266,7 +266,7 @@ async def upload_answer_image(
 
 
 @router.get("/answers/{answer_id}/image")
-async def get_answer_image(answer_id: int, user: dict = Depends(require_auth)):
+def get_answer_image(answer_id: int, user: dict = Depends(require_auth)):
     """查看手写答案图片（带权限校验）"""
     from data.config import get_assessments_db_path
     from services.exam_paper_service import _conn, _row
@@ -291,7 +291,7 @@ async def get_answer_image(answer_id: int, user: dict = Depends(require_auth)):
 
 
 @router.post("/answers/{answer_id}/ocr", response_model=BaseResponse)
-async def ocr_answer(answer_id: int, user: dict = Depends(require_auth)):
+def ocr_answer(answer_id: int, user: dict = Depends(require_auth)):
     """对已上传手写图执行/重跑手写识别"""
     from data.config import get_assessments_db_path
     from services.exam_paper_service import _conn, _row
@@ -310,7 +310,7 @@ async def ocr_answer(answer_id: int, user: dict = Depends(require_auth)):
 
 
 @router.put("/answers/{answer_id}", response_model=BaseResponse)
-async def update_answer(
+def update_answer(
     answer_id: int,
     input_data: dict = Body(...),
     user: dict = Depends(require_auth),
@@ -339,7 +339,7 @@ async def update_answer(
 
 
 @router.post("/answers/{answer_id}/grade", response_model=BaseResponse)
-async def grade_answer(answer_id: int, user: dict = Depends(require_teacher)):
+def grade_answer(answer_id: int, user: dict = Depends(require_teacher)):
     """AI 批改单题（客观题自动判分；主观题 RAG + AI 评分）"""
     result = grading_service.grade_answer(answer_id)
     return BaseResponse(
@@ -350,7 +350,7 @@ async def grade_answer(answer_id: int, user: dict = Depends(require_teacher)):
 
 
 @router.post("/submissions/{submission_id}/grade", response_model=BaseResponse)
-async def grade_submission(submission_id: int, user: dict = Depends(require_teacher)):
+def grade_submission(submission_id: int, user: dict = Depends(require_teacher)):
     """AI 批改整卷"""
     _get_submission_or_404(submission_id)
     result = grading_service.grade_submission(submission_id)
@@ -358,7 +358,7 @@ async def grade_submission(submission_id: int, user: dict = Depends(require_teac
 
 
 @router.put("/answers/{answer_id}/review", response_model=BaseResponse)
-async def review_answer(
+def review_answer(
     answer_id: int,
     input_data: dict = Body(...),
     user: dict = Depends(require_teacher),
@@ -374,7 +374,7 @@ async def review_answer(
 
 
 @router.get("/assignments/{assignment_id}/report", response_model=BaseResponse)
-async def class_report(assignment_id: int, user: dict = Depends(require_teacher)):
+def class_report(assignment_id: int, user: dict = Depends(require_teacher)):
     """班级批改报告（得分分布 / 逐题统计 / 薄弱知识点）"""
     _assert_assignment_owner(assignment_id, user["id"])
     result = grading_service.class_report(assignment_id)
@@ -385,7 +385,7 @@ async def class_report(assignment_id: int, user: dict = Depends(require_teacher)
 # ==================== D. 学生端（最小闭环） ====================
 
 @router.get("/my-assignments", response_model=BaseResponse)
-async def my_assignments(user: dict = Depends(require_auth)):
+def my_assignments(user: dict = Depends(require_auth)):
     """我的班级作业列表"""
     from data.config import get_assessments_db_path, get_auth_db_path
     from services.exam_paper_service import _conn, _rows
@@ -423,7 +423,7 @@ async def my_assignments(user: dict = Depends(require_auth)):
 
 
 @router.get("/assignments/{assignment_id}/paper", response_model=BaseResponse)
-async def student_get_paper(assignment_id: int, user: dict = Depends(require_auth)):
+def student_get_paper(assignment_id: int, user: dict = Depends(require_auth)):
     """学生获取作业题目（不含答案）"""
     from data.config import get_assessments_db_path, get_auth_db_path
     from services.exam_paper_service import _conn, _row
@@ -456,7 +456,7 @@ async def student_get_paper(assignment_id: int, user: dict = Depends(require_aut
 
 
 @router.post("/assignments/{assignment_id}/submit", response_model=BaseResponse)
-async def student_submit(
+def student_submit(
     assignment_id: int,
     input_data: dict = Body(...),
     user: dict = Depends(require_auth),

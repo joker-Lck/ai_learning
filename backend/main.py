@@ -16,7 +16,6 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 
 from backend.api.agent import router as agent_router
 from backend.api.auth import router as auth_router
@@ -26,6 +25,7 @@ from backend.api.lesson import router as lesson_router
 from backend.api.stream import router as stream_router
 from backend.api.student_class import router as student_class_router
 from backend.api.teacher import router as teacher_router
+from backend.dependencies import client_rate_key
 from backend.exceptions import (
     AppException,
 )
@@ -45,7 +45,7 @@ DEBUG = os.getenv("DEBUG", "false").lower() == "true"
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001").split(",")
 
 # 速率限制器
-limiter = Limiter(key_func=get_remote_address, default_limits=["120/minute"])
+limiter = Limiter(key_func=client_rate_key, default_limits=["120/minute"])
 
 
 def _load_embedding_corpus():

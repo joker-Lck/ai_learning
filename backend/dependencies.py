@@ -24,6 +24,19 @@ JWT_ALGORITHM = "HS256"
 JWT_EXPIRE_HOURS = int(os.getenv("JWT_EXPIRE_HOURS", "24"))
 
 
+def client_rate_key(request: Request) -> str:
+    """限流键 — 优先取反向代理转发的真实客户端 IP。
+
+    服务跑在 Next.js 代理 / 内网穿透之后时，直连地址恒为 127.0.0.1，
+    会让所有访客挤在同一个限流桶里；X-Forwarded-For 的首个地址
+    才是真实客户端。
+    """
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip() or "unknown"
+    return request.client.host if request.client else "unknown"
+
+
 def create_token(user_id: int, username: str, role: str) -> str:
     """创建 JWT Token"""
     payload = {

@@ -3,9 +3,9 @@
 """
 from fastapi import APIRouter, Depends, Request
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 
 from backend.dependencies import (
+    client_rate_key,
     create_token,
     require_auth,
 )
@@ -21,12 +21,12 @@ from core.logger import error, user_login
 from services.auth_service import auth_service
 
 router = APIRouter()
-_auth_limiter = Limiter(key_func=get_remote_address)
+_auth_limiter = Limiter(key_func=client_rate_key)
 
 
 @router.post("/login", response_model=AuthResponse)
 @_auth_limiter.limit("10/minute")
-async def login(request: Request, req: LoginRequest):
+def login(request: Request, req: LoginRequest):
     """用户登录（限流：10次/分钟）"""
     try:
         result = auth_service.login_user(req.username, req.password)
@@ -75,7 +75,7 @@ async def login(request: Request, req: LoginRequest):
 
 @router.post("/register", response_model=AuthResponse)
 @_auth_limiter.limit("5/minute")
-async def register(request: Request, req: RegisterRequest):
+def register(request: Request, req: RegisterRequest):
     """用户注册（限流：5次/分钟）"""
     try:
         result = auth_service.register_user(
@@ -102,7 +102,7 @@ async def register(request: Request, req: RegisterRequest):
 
 
 @router.get("/me", response_model=AuthResponse)
-async def get_me(user: dict = Depends(require_auth)):
+def get_me(user: dict = Depends(require_auth)):
     """获取当前用户信息"""
     try:
         return AuthResponse(
@@ -119,7 +119,7 @@ async def get_me(user: dict = Depends(require_auth)):
 
 
 @router.post("/change-password", response_model=BaseResponse)
-async def change_password(
+def change_password(
     req: ChangePasswordRequest,
     user: dict = Depends(require_auth),
 ):
@@ -139,7 +139,7 @@ async def change_password(
 
 
 @router.post("/guest", response_model=AuthResponse)
-async def guest_login():
+def guest_login():
     """游客模式登录"""
     try:
         token = create_token(0, "游客", "guest")

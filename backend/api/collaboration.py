@@ -16,7 +16,7 @@ router = APIRouter(prefix="/collaboration", tags=["协同学习"])
 # ═══════════════════════════════════════
 
 @router.post("/create-group", response_model=BaseResponse)
-async def create_group(
+def create_group(
     input_data: dict = Body(...),
     user: dict = Depends(require_auth)
 ):
@@ -42,7 +42,7 @@ async def create_group(
 
 
 @router.post("/join-group", response_model=BaseResponse)
-async def join_group(
+def join_group(
     input_data: dict = Body(...),
     user: dict = Depends(require_auth)
 ):
@@ -63,7 +63,7 @@ async def join_group(
 
 
 @router.post("/leave-group", response_model=BaseResponse)
-async def leave_group(
+def leave_group(
     input_data: dict = Body(...),
     user: dict = Depends(require_auth)
 ):
@@ -84,7 +84,7 @@ async def leave_group(
 
 
 @router.get("/my-groups", response_model=BaseResponse)
-async def get_my_groups(user: dict = Depends(require_auth)):
+def get_my_groups(user: dict = Depends(require_auth)):
     """获取我的小组列表"""
     try:
         from services.collaboration_service import collaboration_service
@@ -96,7 +96,7 @@ async def get_my_groups(user: dict = Depends(require_auth)):
 
 
 @router.get("/group/{group_id}", response_model=BaseResponse)
-async def get_group_detail(group_id: int, user: dict = Depends(require_auth)):
+def get_group_detail(group_id: int, user: dict = Depends(require_auth)):
     """获取小组详情"""
     try:
         from services.collaboration_service import collaboration_service
@@ -116,7 +116,7 @@ async def get_group_detail(group_id: int, user: dict = Depends(require_auth)):
 # ═══════════════════════════════════════
 
 @router.post("/share-resource", response_model=BaseResponse)
-async def share_resource(
+def share_resource(
     input_data: dict = Body(...),
     user: dict = Depends(require_auth)
 ):
@@ -143,7 +143,7 @@ async def share_resource(
 
 
 @router.get("/shared-resources/{group_id}", response_model=BaseResponse)
-async def get_shared_resources(group_id: int, user: dict = Depends(require_auth)):
+def get_shared_resources(group_id: int, user: dict = Depends(require_auth)):
     """获取小组共享资源"""
     try:
         from services.collaboration_service import collaboration_service
@@ -159,7 +159,7 @@ async def get_shared_resources(group_id: int, user: dict = Depends(require_auth)
 # ═══════════════════════════════════════
 
 @router.get("/activities/{group_id}", response_model=BaseResponse)
-async def get_group_activities(group_id: int, user: dict = Depends(require_auth)):
+def get_group_activities(group_id: int, user: dict = Depends(require_auth)):
     """获取小组学习动态"""
     try:
         from services.collaboration_service import collaboration_service
@@ -175,7 +175,7 @@ async def get_group_activities(group_id: int, user: dict = Depends(require_auth)
 # ═══════════════════════════════════════
 
 @router.post("/review", response_model=BaseResponse)
-async def add_review(
+def add_review(
     input_data: dict = Body(...),
     user: dict = Depends(require_auth)
 ):
@@ -208,7 +208,7 @@ async def add_review(
 # ═══════════════════════════════════════
 
 @router.get("/learning-stats/{group_id}", response_model=BaseResponse)
-async def get_group_learning_stats(group_id: int, user: dict = Depends(require_auth)):
+def get_group_learning_stats(group_id: int, user: dict = Depends(require_auth)):
     """获取小组学习统计（进度对比）"""
     try:
         from services.collaboration_service import collaboration_service

@@ -632,7 +632,7 @@ class AdvancedRetrievalService:
     # 8. 统一入口 — 策略路由
     # ══════════════════════════════════════════
 
-    def smart_search(
+    def _dispatch_search(
         self,
         user_id: int,
         query: str,
@@ -641,7 +641,7 @@ class AdvancedRetrievalService:
         strategy: str = "auto",
     ) -> list[dict]:
         """
-        智能检索入口：根据策略选择最佳检索方法
+        按策略分发到具体检索方法（不含学科放宽逻辑，由 smart_search 调用）
 
         策略路由：
           strategy        说明
@@ -707,6 +707,27 @@ class AdvancedRetrievalService:
             return self._base_hybrid_search(query, subject, limit)
         else:
             return self._auto_search(user_id, query, subject, limit)
+
+    def smart_search(
+        self,
+        user_id: int,
+        query: str,
+        subject: str | None = None,
+        limit: int = 5,
+        strategy: str = "auto",
+    ) -> list[dict]:
+        """智能检索入口：按策略检索，学科过滤失败时自动放宽到全库。
+
+        学科是用户自由填写的（如「概率论」），而知识库里的学科字段是
+        导入时的章节名（如「第四章 正态分布」），两者对不上时会把全部
+        结果过滤掉，明明有资料却判成「缺乏知识库依据」。
+        """
+        results = self._dispatch_search(user_id, query, subject, limit, strategy)
+        if not results and subject:
+            results = self._dispatch_search(user_id, query, None, limit, strategy)
+            if results:
+                info(f"[RAG] 学科「{subject}」无命中，已放宽到全库检索（{len(results)} 篇）")
+        return results
 
     def _evidence_to_docs(self, result: dict, method: str, limit: int) -> list[dict]:
         """把 multi_hop/retrieve 的 evidence_chain 转换为统一文档格式"""

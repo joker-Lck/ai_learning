@@ -99,3 +99,9 @@ experiments/__pycache__/
 
 # Model weights (regenerable via models/train_nets.py)
 models/*.pt
+
+# Tool dependencies
+tools/shot/node_modules/
+
+# SSH keys
+03_ÄÚÍø´©Í¸/.ssh/

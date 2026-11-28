@@ -36,6 +36,7 @@ export default function AssessmentQuizPage() {
   const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [error, setError] = useState<string>('');
   const [currentStep, setCurrentStep] = useState(0); // 0: quiz, 1: result
 
   useEffect(() => {
@@ -91,15 +92,19 @@ export default function AssessmentQuizPage() {
   const handleSubmit = async () => {
     if (!allAnswered) return;
     setSubmitting(true);
+    setError('');
     try {
       const res: any = await api.submitProfileAssessment(answers);
-      if (res.success) {
+      if (res?.success) {
         setResult(res.data);
         setCompleted(true);
         setCurrentStep(1);
+      } else {
+        setError(res?.message || res?.error || '提交失败，请重试');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('提交评估失败:', err);
+      setError(err?.message || '网络异常，提交失败，请重试');
     } finally {
       setSubmitting(false);
     }
@@ -130,6 +135,24 @@ export default function AssessmentQuizPage() {
           </div>
           <h2 className="text-2xl font-bold text-white mb-2">画像评估完成！</h2>
           <p className="text-white/40 text-sm mb-6">{result.message || '已根据你的回答生成个性化学习画像'}</p>
+
+          {result.knowledge_test && result.knowledge_test.total > 0 && (
+            <div className="bg-purple-500/[0.08] border border-purple-500/20 rounded-xl p-4 mb-6">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm text-purple-300 font-medium">知识测评成绩</span>
+                <span className="text-xs text-white/40">
+                  答对 {result.knowledge_test.correct} / {result.knowledge_test.total} 题
+                </span>
+              </div>
+              <div className="flex items-end gap-2">
+                <span className="text-3xl font-bold text-purple-300">{result.knowledge_test.score}</span>
+                <span className="text-sm text-white/40 mb-1">分</span>
+                <span className="ml-auto text-sm px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-200">
+                  评定等级：{result.knowledge_test.level}
+                </span>
+              </div>
+            </div>
+          )}
 
           {result.profile && (
             <div className="bg-white/[0.02] rounded-xl p-4 mb-6 text-left space-y-3">
@@ -214,7 +237,11 @@ export default function AssessmentQuizPage() {
                 transition={{ delay: i * 0.03, duration: 0.3 }}
                 className={`bg-[var(--panel)] rounded-xl border p-5 transition-all ${isAnswered ? 'border-purple-500/20' : 'border-white/[0.05]'}`}>
                 <div className="flex items-start gap-3 mb-4">
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 shrink-0 mt-0.5">{dimLabel}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 mt-0.5 ${q.type === 'knowledge'
+                    ? 'bg-amber-500/15 text-amber-300'
+                    : 'bg-purple-500/10 text-purple-400'}`}>
+                    {q.type === 'knowledge' ? '知识测评' : dimLabel}
+                  </span>
                   <p className="text-white text-sm leading-relaxed">{i + 1}. {q.question}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -243,6 +270,11 @@ export default function AssessmentQuizPage() {
 
         {/* Submit */}
         <div className="sticky bottom-4">
+          {error && (
+            <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3">
+              <span className="text-red-400 text-sm leading-relaxed">{error}</span>
+            </div>
+          )}
           <button onClick={handleSubmit} disabled={!allAnswered || submitting}
             className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-500 to-violet-500 text-white font-medium text-sm hover:from-purple-600 hover:to-violet-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
             {submitting ? (

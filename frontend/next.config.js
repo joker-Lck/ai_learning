@@ -13,8 +13,8 @@ const nextConfig = {
 
   // API 代理配置
   async rewrites() {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    const backendOrigin = apiUrl.replace(/\/api\/?$/, '');
+    // 后端地址只用于服务端代理；浏览器端请保持 NEXT_PUBLIC_API_URL 为相对路径 /api
+    const backendOrigin = (process.env.NEXT_PUBLIC_API_ORIGIN || 'http://localhost:8000').replace(/\/api\/?$/, '');
     return [
       { source: '/api/:path*', destination: `${backendOrigin}/api/:path*` },
       { source: '/ws/:path*', destination: `${backendOrigin}/ws/:path*` },

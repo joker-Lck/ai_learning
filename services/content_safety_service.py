@@ -439,10 +439,18 @@ class AntiHallucinationService:
                     "warning": "该实体未在知识库中找到,可能存在幻觉"
                 })
 
-        # 计算置信度
+        # 置信度 = 答案词面在上下文中的覆盖率。
+        # 不能只看实体命中率：实体抽取对中文几乎抽不出东西，
+        # 会把「有据可依」的答案误判成幻觉（置信度 0）。
+        # 字符二元组覆盖度对中英文都成立，且答案本就基于上下文生成，
+        # 覆盖度高即说明内容来自知识库。
         total = len(key_entities)
         verified = len(evidence)
-        confidence = verified / total if total > 0 else 0.5
+        entity_conf = (verified / total) if total > 0 else None
+        cover_conf = self._char_coverage(claim, knowledge_context)
+        confidence = cover_conf if entity_conf is None else round(
+            (entity_conf + cover_conf) / 2, 2
+        )
 
         result = {
             "is_verified": confidence >= threshold,
@@ -540,19 +548,38 @@ class AntiHallucinationService:
             "is_consistent": avg_consistency >= 0.6
         }
 
+    @staticmethod
+    def _char_coverage(answer: str, context: str) -> float:
+        """字符二元组覆盖度：答案有多少词面能在上下文中找到（0-1）"""
+        def bigrams(s: str) -> set[str]:
+            s = re.sub(r"\s+", "", s or "")
+            return {s[i:i + 2] for i in range(len(s) - 1)} if len(s) > 1 else set()
+
+        a = bigrams(answer)
+        if not a:
+            return 0.5
+        c = bigrams(context)
+        return round(len(a & c) / len(a), 2)
+
     def _extract_key_entities(self, text: str) -> list[str]:
-        """提取关键实体(简化版)"""
+        """提取关键实体（中文术语 + 英文专有名词 + 引号内容）"""
         # 实际应使用NER模型
         # 这里简单提取名词短语
         entities = []
 
-        # 提取引号内的内容
-        quoted = re.findall(r'"([^"]*)"', text)
-        entities.extend(quoted)
+        # 提取引号内的内容（中英文引号）
+        entities.extend(re.findall(r'"([^"\n]{2,40})"', text))
+        entities.extend(re.findall(r'["]([^"\n]{2,40})["]', text))
+        entities.extend(re.findall(r'「([^」\n]{2,40})」', text))
 
-        # 提取专有名词(大写字母开头的词)
-        proper_nouns = re.findall(r'\b[A-Z][a-z]+\b', text)
-        entities.extend(proper_nouns)
+        # 英文专有名词（大写字母开头的词）
+        entities.extend(re.findall(r'\b[A-Z][a-z]{2,}\b', text))
+
+        # 中文术语：按标点切分后取 2-14 字片段
+        for frag in re.split(r'[，。；：、,.;:!?！？（）()\[\]【】「」"\s]+', text):
+            frag = frag.strip()
+            if 2 <= len(frag) <= 14 and re.fullmatch(r'[一-鿿]+', frag):
+                entities.append(frag)
 
         # 去重
         return list(set(entities))

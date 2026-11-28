@@ -224,8 +224,8 @@ class Reflector:
 
         try:
             verification = self.anti_hallucination.verify_with_rag(
-                claim=answer[:1500],
-                knowledge_context=context[:2000],
+                claim=answer[:3000],
+                knowledge_context=context[:8000],
                 threshold=0.5
             )
             confidence = verification.get("confidence", 0.5)

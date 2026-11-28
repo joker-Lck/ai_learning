@@ -44,6 +44,7 @@ class MiMoClient:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._client = None
+            cls._instance._cloud_client = None
         return cls._instance
 
     @property
@@ -68,6 +69,45 @@ class MiMoClient:
             )
             info(f"MiMo 客户端初始化完成 (base_url={base_url})")
         return self._client
+
+    @property
+    def cloud_client(self):
+        """云端客户端 — 仅用于视觉理解（本地纯文本模型无法识图）。
+
+        读 MIMO_CLOUD_* 环境变量；未配置时回退到 MIMO_*，
+        适用于未把对话切到本地模型的旧配置。
+        """
+        if self._cloud_client is None:
+            load_dotenv(override=True)
+
+            api_key = os.getenv("MIMO_CLOUD_API_KEY", "") or os.getenv("MIMO_API_KEY", "")
+            base_url = os.getenv("MIMO_CLOUD_BASE_URL", "") or os.getenv(
+                "MIMO_BASE_URL", "https://api.xiaomimimo.com/v1"
+            )
+
+            if not api_key:
+                raise RuntimeError(
+                    "视觉理解需要 MIMO_CLOUD_API_KEY，请在 .env 文件中设置。"
+                )
+
+            self._cloud_client = OpenAI(
+                api_key=api_key,
+                base_url=base_url,
+                timeout=httpx.Timeout(90.0, connect=15.0),
+                max_retries=3,
+            )
+            info(f"云端视觉客户端初始化完成 (base_url={base_url})")
+        return self._cloud_client
+
+    @staticmethod
+    def _thinking_kwargs() -> dict:
+        """本地思考模型（如 Qwen3）会把 max_tokens 预算花在内部推理上，
+        导致 finish_reason=length、正文为空。本地 Ollama 端点关闭思考；
+        云端接口不传该参数，避免不兼容的额外字段。"""
+        base_url = os.getenv("MIMO_BASE_URL", "")
+        if base_url.startswith("http://127.0.0.1") or base_url.startswith("http://localhost"):
+            return {"reasoning_effort": "none"}
+        return {}
 
     # ── 核心调用 ──────────────────────────────────────────────
     def chat(
@@ -103,6 +143,7 @@ class MiMoClient:
                 messages=messages,
                 max_tokens=max_tokens,
                 temperature=temperature,
+                **self._thinking_kwargs(),
             )
 
             msg = response.choices[0].message
@@ -209,7 +250,7 @@ class MiMoClient:
                     content_parts.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img}"}})
             messages.append({"role": "user", "content": content_parts})
 
-            response = self.client.chat.completions.create(
+            response = self.cloud_client.chat.completions.create(
                 model=model,
                 messages=messages,
                 max_tokens=max_tokens,
@@ -263,6 +304,7 @@ class MiMoClient:
                 max_tokens=max_tokens,
                 temperature=temperature,
                 stream=True,
+                **self._thinking_kwargs(),
             )
 
             for chunk in stream:
@@ -306,8 +348,10 @@ class MiMoClient:
         """
         import requests
 
-        api_key = os.getenv("MIMO_API_KEY", "")
-        base_url = os.getenv("MIMO_BASE_URL", "https://api.xiaomimimo.com/v1")
+        api_key = os.getenv("MIMO_CLOUD_API_KEY", "") or os.getenv("MIMO_API_KEY", "")
+        base_url = os.getenv("MIMO_CLOUD_BASE_URL", "") or os.getenv(
+            "MIMO_BASE_URL", "https://api.xiaomimimo.com/v1"
+        )
 
         if not api_key:
             error("MiMo 图片生成 API 配置不完整")
@@ -407,8 +451,10 @@ class MiMoClient:
         """
         import requests
 
-        api_key = os.getenv("MIMO_API_KEY", "")
-        base_url = os.getenv("MIMO_BASE_URL", "https://api.xiaomimimo.com/v1")
+        api_key = os.getenv("MIMO_CLOUD_API_KEY", "") or os.getenv("MIMO_API_KEY", "")
+        base_url = os.getenv("MIMO_CLOUD_BASE_URL", "") or os.getenv(
+            "MIMO_BASE_URL", "https://api.xiaomimimo.com/v1"
+        )
 
         if not api_key:
             error("MiMo TTS API 配置不完整")

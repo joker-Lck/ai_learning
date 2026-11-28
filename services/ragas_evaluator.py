@@ -26,22 +26,27 @@ DEFAULT_METRICS = (
 )
 _REFERENCE_METRICS = frozenset({"context_precision", "context_recall", "factual_correctness"})
 
+# ENGINE=InnoDB 必须显式声明：服务端默认引擎为 MyISAM，且 FK 仅 InnoDB 支持；
+# name 用 VARCHAR(191) 使 utf8mb4 索引键 764 字节 ≤ 767 上限（MyISAM 1000 字节亦不超）
 _DDL = (
     """CREATE TABLE IF NOT EXISTS eval_datasets (
-        id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE,
-        description TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""",
+        id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(191) NOT NULL UNIQUE,
+        description TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci""",
     """CREATE TABLE IF NOT EXISTS eval_samples (
         id BIGINT AUTO_INCREMENT PRIMARY KEY, dataset_id BIGINT NOT NULL,
         user_input VARCHAR(255) NOT NULL, reference TEXT, reference_contexts TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (dataset_id) REFERENCES eval_datasets(id))""",
+        FOREIGN KEY (dataset_id) REFERENCES eval_datasets(id))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci""",
     """CREATE TABLE IF NOT EXISTS eval_runs (
         id BIGINT AUTO_INCREMENT PRIMARY KEY, dataset_id BIGINT NOT NULL,
         strategy VARCHAR(255) NOT NULL,
         faithfulness DOUBLE, context_precision DOUBLE, context_recall DOUBLE,
         answer_relevancy DOUBLE, factual_correctness DOUBLE,
         total_samples INT, run_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        metadata TEXT, FOREIGN KEY (dataset_id) REFERENCES eval_datasets(id))""",
+        metadata TEXT, FOREIGN KEY (dataset_id) REFERENCES eval_datasets(id))
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci""",
 )
 
 

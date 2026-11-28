@@ -11,9 +11,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 
-from backend.dependencies import get_current_user, require_auth
+from backend.dependencies import client_rate_key, get_current_user, require_auth
 from core.logger import error, info
 from services.content_safety_service import anti_hallucination_service, content_safety_service
 from services.qa_service import qa_service
@@ -22,7 +21,7 @@ from services.streaming_service import progress_tracker, sse_generator
 from services.tutor_agent import tutor_agent
 
 router = APIRouter(tags=["流式输出"])
-_rate_limiter = Limiter(key_func=get_remote_address)
+_rate_limiter = Limiter(key_func=client_rate_key)
 
 
 @router.get("/generate-resource/{resource_type}")

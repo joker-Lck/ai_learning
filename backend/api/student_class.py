@@ -23,7 +23,7 @@ def _conn():
 
 
 @router.post("/join-class", response_model=BaseResponse)
-async def join_class(req: ClassJoinRequest, user: dict = Depends(require_auth)):
+def join_class(req: ClassJoinRequest, user: dict = Depends(require_auth)):
     """凭邀请码加入班级"""
     student_id = user["id"]
     code = req.invite_code.strip().upper()
@@ -84,7 +84,7 @@ async def join_class(req: ClassJoinRequest, user: dict = Depends(require_auth)):
 
 
 @router.get("/my-classes", response_model=BaseResponse)
-async def my_classes(user: dict = Depends(require_auth)):
+def my_classes(user: dict = Depends(require_auth)):
     """我加入的班级列表"""
     student_id = user["id"]
     conn = _conn()
@@ -109,7 +109,7 @@ async def my_classes(user: dict = Depends(require_auth)):
 
 
 @router.post("/leave-class/{class_id}", response_model=BaseResponse)
-async def leave_class(class_id: int, user: dict = Depends(require_auth)):
+def leave_class(class_id: int, user: dict = Depends(require_auth)):
     """退出班级"""
     student_id = user["id"]
     conn = _conn()
