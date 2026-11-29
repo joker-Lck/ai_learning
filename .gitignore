@@ -104,4 +104,4 @@ models/*.pt
 tools/shot/node_modules/
 
 # SSH keys
-03_ÄÚÍø´©Í¸/.ssh/
+**/.ssh/
