@@ -314,6 +314,7 @@ export default function ExamPaperView() {
   const [classes, setClasses] = useState<ClassItem[]>([]);
   const [classId, setClassId] = useState('');
   const [dueAt, setDueAt] = useState('');
+  const [publishDuration, setPublishDuration] = useState('');
   const [publishing, setPublishing] = useState(false);
 
   /* ─────────── 数据加载 ─────────── */
@@ -529,12 +530,21 @@ export default function ExamPaperView() {
     setPublishOpen(true);
     setClassId('');
     setDueAt('');
+    setPublishDuration('');
     setError(null);
     try {
       const res: any = await api.listClasses();
       if (res.success) setClasses(res.data || []);
     } catch {
       setClasses([]);
+    }
+    // 默认考试时长取试卷 duration_minutes
+    try {
+      const pres: any = await api.getExamPaper(id);
+      const d = Number((pres?.data as any)?.duration_minutes);
+      if (pres?.success && Number.isFinite(d) && d > 0) setPublishDuration(String(Math.round(d)));
+    } catch {
+      /* 取不到默认时长则留空 */
     }
   }, []);
 
@@ -544,6 +554,12 @@ export default function ExamPaperView() {
       setError('请选择班级');
       return;
     }
+    const durStr = publishDuration.trim();
+    const durationMinutes = durStr === '' ? undefined : Number(durStr);
+    if (durationMinutes !== undefined && (!Number.isFinite(durationMinutes) || durationMinutes <= 0)) {
+      setError('考试时长需为正整数（分钟）');
+      return;
+    }
     setPublishing(true);
     setError(null);
     try {
@@ -551,6 +567,7 @@ export default function ExamPaperView() {
         class_id: Number(classId),
         due_at: dueAt || undefined,
         allow_late: true,
+        duration_minutes: durationMinutes !== undefined ? Math.round(durationMinutes) : undefined,
       });
       if (res.success) {
         flash(res.message || '已发布到班级');
@@ -564,7 +581,7 @@ export default function ExamPaperView() {
       setError(e?.message || '发布失败');
     }
     setPublishing(false);
-  }, [publishPaperId, classId, dueAt, flash, loadAssignments]);
+  }, [publishPaperId, classId, dueAt, publishDuration, flash, loadAssignments]);
 
   /* ─────────── 我的试卷操作 ─────────── */
   const handleEdit = useCallback(async (id: number) => {
@@ -1085,7 +1102,7 @@ export default function ExamPaperView() {
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2 }}
-            className="w-full max-w-md rounded-xl border border-white/[0.08] bg-[#111827] p-6 shadow-2xl"
+            className="w-full max-w-md rounded-xl border border-white/[0.08] bg-[var(--panel)] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-white font-bold text-lg flex items-center gap-2">
@@ -1117,6 +1134,19 @@ export default function ExamPaperView() {
                 {classes.length === 0 && (
                   <p className="text-white/25 text-xs mt-1.5">暂无可用班级，请先创建班级</p>
                 )}
+              </div>
+              <div>
+                <FieldLabel>考试时长（分钟）</FieldLabel>
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={publishDuration}
+                  onChange={e => setPublishDuration(e.target.value)}
+                  placeholder="默认取试卷时长，留空则不限时"
+                  className={`${inputCls}`}
+                />
+                <p className="text-white/25 text-xs mt-1.5">学生作答倒计时以此为准，留空则使用试卷自带时长</p>
               </div>
               <div>
                 <FieldLabel>截止时间</FieldLabel>

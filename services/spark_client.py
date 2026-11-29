@@ -22,17 +22,32 @@ from core.logger import error, info, warning
 
 load_dotenv(override=True)
 
-# ── 模型路由表（MiMo）──────────────────────────────────────
-def _get_model():
-    """动态获取模型名称"""
-    return os.getenv("MIMO_MODEL", "mimo-v2.5-pro")
+# ── 模型路由表（插槽式配置，config/model_slots.yaml）──────────
+def _slot_model(slot: str, fallback_env: str = "MIMO_MODEL") -> str:
+    """按插槽解析模型名；插槽不可用时回退 .env（旧配置零迁移）"""
+    try:
+        from services.model_registry import model_registry
 
-# 为了兼容性，保留这些变量名，但使用函数获取
+        return model_registry.resolve(slot).model
+    except Exception:
+        return os.getenv(fallback_env, "mimo-v2.5-pro")
+
+
+def _get_model():
+    """动态获取文本模型名称（槽位 llm）"""
+    return _slot_model("llm")
+
+
+def _get_vision_model():
+    return _slot_model("vision", "MIMO_VISION_MODEL")
+
+
+# 为了兼容性，保留这些变量名（模块级快照；调用时以 _slot_model 动态值为准）
 MODEL_SIMPLE = _get_model()
 MODEL_STANDARD = _get_model()
 MODEL_ADVANCED = _get_model()
 MODEL_ULTRA = _get_model()
-MODEL_VISION = os.getenv("MIMO_VISION_MODEL", "mimo-v2.5")
+MODEL_VISION = _get_vision_model()
 
 
 class MiMoClient:
@@ -49,6 +64,14 @@ class MiMoClient:
 
     @property
     def client(self):
+        # 优先走模型插槽（config/model_slots.yaml，可热更新、可换 provider）
+        try:
+            from services.model_registry import model_registry
+
+            return model_registry.get_client("llm")
+        except Exception as e:
+            warning(f"模型插槽 llm 解析失败，回退 .env 直连: {e}")
+
         if self._client is None:
             # 强制重新加载环境变量
             load_dotenv(override=True)
@@ -74,9 +97,16 @@ class MiMoClient:
     def cloud_client(self):
         """云端客户端 — 仅用于视觉理解（本地纯文本模型无法识图）。
 
-        读 MIMO_CLOUD_* 环境变量；未配置时回退到 MIMO_*，
-        适用于未把对话切到本地模型的旧配置。
+        优先走模型插槽 vision；插槽不可用时读 MIMO_CLOUD_*，
+        未配置时回退到 MIMO_*（旧配置零迁移）。
         """
+        try:
+            from services.model_registry import model_registry
+
+            return model_registry.get_client("vision")
+        except Exception as e:
+            warning(f"模型插槽 vision 解析失败，回退 .env 直连: {e}")
+
         if self._cloud_client is None:
             load_dotenv(override=True)
 
@@ -104,7 +134,12 @@ class MiMoClient:
         """本地思考模型（如 Qwen3）会把 max_tokens 预算花在内部推理上，
         导致 finish_reason=length、正文为空。本地 Ollama 端点关闭思考；
         云端接口不传该参数，避免不兼容的额外字段。"""
-        base_url = os.getenv("MIMO_BASE_URL", "")
+        try:
+            from services.model_registry import model_registry
+
+            base_url = model_registry.resolve("llm").base_url
+        except Exception:
+            base_url = os.getenv("MIMO_BASE_URL", "")
         if base_url.startswith("http://127.0.0.1") or base_url.startswith("http://localhost"):
             return {"reasoning_effort": "none"}
         return {}
@@ -114,7 +149,7 @@ class MiMoClient:
         self,
         prompt: str,
         *,
-        model: str = MODEL_STANDARD,
+        model: str | None = None,
         max_tokens: int = 2000,
         temperature: float = 0.7,
         system_prompt: str | None = None,
@@ -132,6 +167,7 @@ class MiMoClient:
         Returns:
             模型输出文本
         """
+        model = model or _get_model()
         try:
             messages: list[dict] = []
             if system_prompt:
@@ -226,7 +262,7 @@ class MiMoClient:
         prompt: str,
         image_b64: str | list[str],
         *,
-        model: str = MODEL_VISION,
+        model: str | None = None,
         max_tokens: int = 4000,
         temperature: float = 0.3,
         system_prompt: str | None = None,
@@ -235,6 +271,7 @@ class MiMoClient:
         多模态调用 — MiMo 图片理解 API
         使用 OpenAI 兼容接口（vision 模型）
         """
+        model = model or _get_vision_model()
         try:
             images = [image_b64] if isinstance(image_b64, str) else image_b64
             info(f"MiMo 图片理解: prompt={prompt[:50]}..., 图片数量={len(images)}")
@@ -286,12 +323,13 @@ class MiMoClient:
         self,
         prompt: str,
         *,
-        model: str = MODEL_STANDARD,
+        model: str | None = None,
         max_tokens: int = 2000,
         temperature: float = 0.7,
         system_prompt: str | None = None,
     ) -> Generator[str, None, None]:
         """流式文本生成，逐 chunk 返回"""
+        model = model or _get_model()
         try:
             messages: list[dict] = []
             if system_prompt:
@@ -319,19 +357,19 @@ class MiMoClient:
     # ── 新接口：按任务复杂度调用 ──────────────────────────────
     def simple(self, prompt: str, max_tokens: int = 1500, system_prompt: str | None = None) -> str:
         """简单任务"""
-        return self.chat(prompt, model=MODEL_SIMPLE, max_tokens=max_tokens, system_prompt=system_prompt)
+        return self.chat(prompt, model=_slot_model("llm_fast"), max_tokens=max_tokens, system_prompt=system_prompt)
 
     def standard(self, prompt: str, max_tokens: int = 2000, system_prompt: str | None = None) -> str:
         """标准任务"""
-        return self.chat(prompt, model=MODEL_STANDARD, max_tokens=max_tokens, system_prompt=system_prompt)
+        return self.chat(prompt, model=_slot_model("llm"), max_tokens=max_tokens, system_prompt=system_prompt)
 
     def advanced(self, prompt: str, max_tokens: int = 3000, system_prompt: str | None = None) -> str:
         """高级任务"""
-        return self.chat(prompt, model=MODEL_ADVANCED, max_tokens=max_tokens, system_prompt=system_prompt)
+        return self.chat(prompt, model=_slot_model("llm_deep"), max_tokens=max_tokens, system_prompt=system_prompt)
 
     def ultra(self, prompt: str, max_tokens: int = 2000, system_prompt: str | None = None) -> str:
         """最强推理"""
-        return self.chat(prompt, model=MODEL_ULTRA, max_tokens=max_tokens, system_prompt=system_prompt)
+        return self.chat(prompt, model=_slot_model("llm_deep"), max_tokens=max_tokens, system_prompt=system_prompt)
 
     # ── 图片生成 ──────────────────────────────────────────────
     def generate_image(self, prompt: str, width: int = 512, height: int = 512) -> str | None:
@@ -348,10 +386,11 @@ class MiMoClient:
         """
         import requests
 
-        api_key = os.getenv("MIMO_CLOUD_API_KEY", "") or os.getenv("MIMO_API_KEY", "")
-        base_url = os.getenv("MIMO_CLOUD_BASE_URL", "") or os.getenv(
-            "MIMO_BASE_URL", "https://api.xiaomimimo.com/v1"
-        )
+        from services.model_registry import model_registry
+
+        binding = model_registry.resolve("image")
+        api_key = binding.api_key
+        base_url = binding.base_url
 
         if not api_key:
             error("MiMo 图片生成 API 配置不完整")
@@ -365,7 +404,7 @@ class MiMoClient:
         }
 
         payload = {
-            "model": os.getenv("MIMO_IMAGE_MODEL", "mimo-image"),
+            "model": _slot_model("image", "MIMO_IMAGE_MODEL"),
             "prompt": prompt,
             "n": 1,
             "size": f"{width}x{height}",
@@ -451,10 +490,11 @@ class MiMoClient:
         """
         import requests
 
-        api_key = os.getenv("MIMO_CLOUD_API_KEY", "") or os.getenv("MIMO_API_KEY", "")
-        base_url = os.getenv("MIMO_CLOUD_BASE_URL", "") or os.getenv(
-            "MIMO_BASE_URL", "https://api.xiaomimimo.com/v1"
-        )
+        from services.model_registry import model_registry
+
+        binding = model_registry.resolve("tts")
+        api_key = binding.api_key
+        base_url = binding.base_url
 
         if not api_key:
             error("MiMo TTS API 配置不完整")
@@ -468,7 +508,7 @@ class MiMoClient:
         }
 
         payload = {
-            "model": os.getenv("MIMO_TTS_MODEL", "mimo-tts"),
+            "model": _slot_model("tts", "MIMO_TTS_MODEL"),
             "input": text,
             "voice": voice,
             "response_format": "mp3",

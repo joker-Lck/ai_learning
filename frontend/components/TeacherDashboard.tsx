@@ -143,6 +143,13 @@ export default function TeacherDashboard() {
               <p className="text-xs text-white/70 truncate">{user?.username || '老师'}</p>
               <p className="text-[10px] text-white/25">教师</p>
             </div>
+            <a
+              href="/settings/models"
+              className="p-1.5 rounded-lg text-white/25 hover:text-amber-400 hover:bg-amber-400/10 transition-colors"
+              title="设置"
+            >
+              <Settings className="w-4 h-4" />
+            </a>
             <button
               onClick={handleLogout}
               className="p-1.5 rounded-lg text-white/25 hover:text-red-400 hover:bg-red-400/10 transition-colors"

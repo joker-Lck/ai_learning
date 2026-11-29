@@ -105,3 +105,8 @@ tools/shot/node_modules/
 
 # SSH keys
 **/.ssh/
+
+# 生成产物（截图工具输出 / 构建日志）
+output/
+frontend/build.log
+

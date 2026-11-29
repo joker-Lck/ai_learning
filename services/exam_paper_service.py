@@ -542,7 +542,7 @@ class ExamPaperService:
 
     def assign_paper(self, paper_id: int, teacher_id: int, class_id: int,
                      due_at: str | None = None, title: str | None = None,
-                     allow_late: bool = True) -> dict:
+                     allow_late: bool = True, duration_minutes: int | None = None) -> dict:
         paper = self.get_paper(paper_id, teacher_id)
         if not paper:
             return {"success": False, "message": "试卷不存在或无权限"}
@@ -554,12 +554,19 @@ class ExamPaperService:
                 return {"success": False, "message": "班级不存在或无权限"}
             conn = _conn(get_assessments_db_path())
             try:
+                try:
+                    conn.execute("ALTER TABLE exam_assignments ADD COLUMN duration_minutes INT NULL DEFAULT NULL")
+                    conn.commit()
+                except Exception:
+                    pass
+                if duration_minutes is None:
+                    duration_minutes = int(paper.get("duration_minutes") or 0) or None
                 cur = conn.execute(
                     """INSERT INTO exam_assignments
-                       (paper_id, class_id, assigned_by, title, due_at, status, allow_late)
-                       VALUES (?, ?, ?, ?, ?, 'active', ?)""",
+                       (paper_id, class_id, assigned_by, title, due_at, status, allow_late, duration_minutes)
+                       VALUES (?, ?, ?, ?, ?, 'active', ?, ?)""",
                     (paper_id, class_id, teacher_id, title or paper.get("title") or "",
-                     due_at or None, 1 if allow_late else 0),
+                     due_at or None, 1 if allow_late else 0, duration_minutes),
                 )
                 assignment_id = cur.lastrowid
                 conn.execute("UPDATE exam_papers SET status = 'published' WHERE id = ?", (paper_id,))

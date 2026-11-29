@@ -1,0 +1,55 @@
+# =============================================================
+# 模型插槽配置 — 换模型只改本文件（或调 PUT /api/models/slots/{slot}），不改代码
+#
+# providers: 接入点（base_url + 密钥来源）
+#   api_key_env   — 密钥从环境变量读（推荐，不落盘）
+#   api_key       — 直接写密钥（仅本地调试，注意泄露风险）
+#   base_url 中可用 ${VAR} / ${VAR:-default} 引用环境变量
+#
+# slots: 用途 -> 选用哪个 provider 的哪个模型
+#   llm        主力文本对话/推理
+#   llm_fast   简单分类/抽取（低延迟）
+#   llm_deep   复杂推理/长文生成
+#   vision     图片理解 / OCR 兜底
+#   image      图片生成
+#   tts        语音合成
+#   ocr        文字识别
+# =============================================================
+
+providers:
+  mimo:
+    base_url: "https://api.xiaomimimo.com/v1"
+    api_key_env: MIMO_API_KEY
+  mimo-cloud:
+    # 视觉/图片/语音走云端配置；未配置 MIMO_CLOUD_* 时自动回退 MIMO_*
+    base_url: "${MIMO_CLOUD_BASE_URL:-https://api.xiaomimimo.com/v1}"
+    api_key_env: MIMO_CLOUD_API_KEY
+    fallback_api_key_env: MIMO_API_KEY
+  local:
+    # 本地 OpenAI 兼容端点（Ollama / vLLM / Lemonade 等）
+    base_url: "${LOCAL_LLM_BASE_URL:-http://127.0.0.1:11434/v1}"
+    api_key_env: LOCAL_LLM_API_KEY
+    fallback_api_key_env: MIMO_API_KEY
+
+slots:
+  llm:
+    provider: mimo
+    model: "mimo-v2.5-pro"
+  llm_fast:
+    provider: mimo
+    model: "mimo-v2.5-pro"
+  llm_deep:
+    provider: mimo
+    model: "mimo-v2.5-pro"
+  vision:
+    provider: mimo-cloud
+    model: "mimo-v2.5"
+  image:
+    provider: mimo-cloud
+    model: "mimo-image"
+  tts:
+    provider: mimo-cloud
+    model: "mimo-tts"
+  ocr:
+    provider: mimo-cloud
+    model: "mimo-ocr"

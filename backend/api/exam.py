@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 
 from backend.dependencies import require_auth, require_role
 from backend.schemas.models import BaseResponse
+from core.logger import error
 from services.exam_docx_service import exam_docx_service
 from services.exam_paper_service import exam_paper_service
 from services.grading_service import grading_service
@@ -180,6 +181,7 @@ def assign_paper(
         due_at=input_data.get("due_at"),
         title=input_data.get("title"),
         allow_late=bool(input_data.get("allow_late", True)),
+        duration_minutes=(int(input_data["duration_minutes"]) if input_data.get("duration_minutes") else None),
     )
     return _resp(result)
 
@@ -406,15 +408,33 @@ def my_assignments(user: dict = Depends(require_auth)):
         try:
             rows = _rows(c.execute(
                 f"""SELECT a.*, p.title, p.subject, p.total_score, p.paper_type,
-                           p.duration_minutes,
+                           COALESCE(a.duration_minutes, p.duration_minutes) AS duration_minutes,
                            (SELECT status FROM exam_submissions s
-                            WHERE s.assignment_id = a.id AND s.student_id = ?) AS my_status
+                            WHERE s.assignment_id = a.id AND s.student_id = ?) AS my_status,
+                           (SELECT final_score FROM exam_submissions s
+                            WHERE s.assignment_id = a.id AND s.student_id = ?) AS my_score
                     FROM exam_assignments a
                     JOIN exam_papers p ON p.id = a.paper_id
-                    WHERE a.class_id IN ({placeholders}) AND a.status = 'active'
+                    WHERE a.class_id IN ({placeholders})
                     ORDER BY a.created_at DESC""",
-                [user["id"]] + class_ids,
+                [user["id"], user["id"]] + class_ids,
             ))
+            from datetime import datetime
+
+            now = datetime.now()
+            for r in rows:
+                r["assignment_status"] = r.get("status")
+                r["is_expired"] = False
+                r["remaining_seconds"] = None
+                due = r.get("due_at")
+                if due:
+                    try:
+                        due_dt = datetime.strptime(str(due)[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
+                        rem = int((due_dt - now).total_seconds())
+                        r["remaining_seconds"] = rem
+                        r["is_expired"] = rem < 0
+                    except ValueError:
+                        pass
             return BaseResponse(success=True, data=rows)
         finally:
             c.close()
@@ -451,7 +471,53 @@ def student_get_paper(assignment_id: int, user: dict = Depends(require_auth)):
         q.pop("reference_answer", None)
         q.pop("scoring_points", None)
         q.pop("explanation", None)
-    data = {**a, "paper": paper}
+
+    # 计时信息：考试时长（开始于首次进入作答）+ 截止时间，取更早者
+    from datetime import datetime
+
+    now = datetime.now()
+    duration = a.get("duration_minutes") or paper.get("duration_minutes") or 0
+    remaining = None
+    due_at = a.get("due_at")
+    if due_at:
+        try:
+            due_dt = datetime.strptime(str(due_at)[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
+            remaining = int((due_dt - now).total_seconds())
+        except ValueError:
+            pass
+    started_at = None
+    my_status = None
+    try:
+        c2 = _conn(get_assessments_db_path())
+        try:
+            sub = _row(c2.execute(
+                "SELECT id, status, created_at, submitted_at, final_score FROM exam_submissions "
+                "WHERE assignment_id = ? AND student_id = ?",
+                (assignment_id, user["id"]),
+            ))
+        finally:
+            c2.close()
+        if sub:
+            my_status = sub.get("status")
+            started_at = sub.get("created_at")
+            if started_at and duration:
+                try:
+                    st = datetime.strptime(str(started_at)[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
+                    dur_left = int(duration * 60 - (now - st).total_seconds())
+                    remaining = dur_left if remaining is None else min(remaining, dur_left)
+                except ValueError:
+                    pass
+    except Exception:
+        pass
+    data = {
+        **a,
+        "paper": paper,
+        "duration_minutes": duration,
+        "remaining_seconds": remaining,
+        "started_at": started_at,
+        "my_status": my_status,
+        "expired": (remaining is not None and remaining < 0),
+    }
     return BaseResponse(success=True, data=data)
 
 
@@ -461,10 +527,24 @@ def student_submit(
     input_data: dict = Body(...),
     user: dict = Depends(require_auth),
 ):
-    """学生提交作答（文本答案）"""
+    """学生提交作答（文本答案）—— 交卷后自动触发 AI 批改（后台执行）"""
+    import threading
+    from datetime import datetime
+
     a = exam_paper_service.get_assignment(assignment_id)
     if not a:
         raise HTTPException(status_code=404, detail="作业不存在")
+    # ── 截止/定时交卷强制校验 ──
+    if (a.get("status") or "active") != "active":
+        return BaseResponse(success=False, message="该次考试已截止收卷")
+    due_at = a.get("due_at")
+    if due_at and not a.get("allow_late", 1):
+        try:
+            due_dt = datetime.strptime(str(due_at)[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
+            if datetime.now() > due_dt:
+                return BaseResponse(success=False, message="已超过截止时间，无法交卷")
+        except ValueError:
+            pass
     result = grading_service.get_or_create_submission(assignment_id, a["paper_id"], user["id"])
     if not result.get("success"):
         return _resp(result)
@@ -477,5 +557,16 @@ def student_submit(
             continue
         grading_service.save_answer(sub_id, int(qid), answer_text=str(item.get("answer_text") or ""))
     done = grading_service.submit(sub_id)
-    return BaseResponse(success=done.get("success", False),
-                        message=done.get("message", ""), data={"submission_id": sub_id})
+    if not done.get("success"):
+        return BaseResponse(success=False, message=done.get("message", "交卷失败"))
+
+    def _grade_async(sid: int):
+        try:
+            grading_service.grade_submission(sid)
+        except Exception as ge:  # 后台批改失败不阻塞交卷
+            error(f"交卷后 AI 批改失败 submission={sid}: {ge}")
+
+    threading.Thread(target=_grade_async, args=(sub_id,), daemon=True).start()
+    return BaseResponse(success=True,
+                        message="已交卷，AI 批改进行中，稍后可查看成绩",
+                        data={"submission_id": sub_id, "grading": "started"})

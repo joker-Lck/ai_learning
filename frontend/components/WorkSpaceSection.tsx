@@ -10,7 +10,8 @@ import {
   ArrowRight, Clock, Zap, Users, ChevronRight,
   Sparkles, Target, X, GitBranch, FileCode, Code, BookOpen,
   Maximize2, Loader2, Upload, GraduationCap,
-  CheckSquare, PieChart,
+  CheckSquare, PieChart, PlayCircle, FlaskConical, Download, Cpu,
+  ClipboardList, Settings2,
 } from 'lucide-react';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts';
 import type { ModuleType, NavigationContext } from './modules/types';
@@ -458,9 +459,18 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
         </div>
       </div>
 
-      {/* 右上角工具区 — 主题切换 + 用户 */}
+      {/* 右上角工具区 — 主题切换 + 设置 + 用户 */}
       <div className="flex items-center gap-2.5 flex-shrink-0">
         <ThemeToggle />
+        <a
+          href="/settings/models"
+          title="设置"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[var(--line)] text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          style={{ background: 'var(--glass-bg)', color: 'var(--ink-2)' }}
+        >
+          <Settings2 className="w-3.5 h-3.5" />
+          <span>设置</span>
+        </a>
         <div
           className="flex items-center gap-2 px-3.5 py-2 rounded-sm border border-[var(--line)]"
           style={{ background: 'var(--glass-bg)' }}
@@ -912,6 +922,7 @@ function SuggestionCard({ recommendations, onNavigateModule, compact, dueNotes, 
 }
 
 function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType, ctx?: NavigationContext) => void }) {
+  const router = useRouter();
   const quickItems = [
     { label: 'AI 问答', desc: '多轮对话 · 知识库增强答疑', icon: Lightbulb, moduleId: 'tutor' as ModuleType },
     { label: '学习资源', desc: '7 种资源类型一键生成', icon: Brain, moduleId: 'resources' as ModuleType },
@@ -921,13 +932,17 @@ function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType
     { label: '学情分析', desc: '数据统计与趋势图表', icon: PieChart, moduleId: 'analytics' as ModuleType },
     { label: '学习小组', desc: '智能体协同动态', icon: Users, moduleId: 'collaboration' as ModuleType },
     { label: '知识库', desc: '文档上传 · 混合检索', icon: Database, moduleId: 'rag' as ModuleType },
+    { label: '沉浸式课堂', desc: 'AI 师生 · 白板 · 互动模拟', icon: PlayCircle, href: '/classroom' },
+    { label: 'PBL 项目学习', desc: '里程碑推进 · AI 导师陪跑', icon: FlaskConical, href: '/pbl' },
+    { label: '课件导出', desc: 'PPTX / 离线HTML / MP4', icon: Download, href: '/courseware-export' },
+    { label: '班级考试', desc: '加入班级 · 在线作答 · 定时交卷', icon: ClipboardList, href: '/exam' },
   ];
   return (
     <div className="mb-6">
       <div className="flex items-center gap-3 mb-3">
         <div className="tech-kicker">{'// MODULES'}</div>
         <div className="flex-1 h-px" style={{ background: 'var(--line)' }} />
-        <div className="tech-mono text-[10px] tracking-[0.18em] text-[var(--ink-3)]">08 ONLINE</div>
+        <div className="tech-mono text-[10px] tracking-[0.18em] text-[var(--ink-3)]">12 ONLINE</div>
       </div>
       <div className="grid grid-cols-4 gap-3">
         {quickItems.map((item, i) => {
@@ -938,7 +953,7 @@ function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04, duration: 0.3 }}
-              onClick={() => onNavigateModule(item.moduleId)}
+              onClick={() => ('href' in item && item.href ? router.push(item.href) : onNavigateModule((item as { moduleId: ModuleType }).moduleId))}
               className="group text-left tech-card tech-card-hover overflow-hidden"
             >
               {/* 窗口标题栏 */}
@@ -1108,17 +1123,16 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
   const [dueNotes, setDueNotes] = useState<any[]>([]);
   const [hasProfile, setHasProfile] = useState(true); // 默认true，加载后更新
 
-  // 新用户引导检测 + 画像评估强制检查
+  // 新用户引导检测（仅未完成引导时弹一次；跳过/完成后不再打扰）
   useEffect(() => {
     if (localStorage.getItem('is_guest') === 'true') return;
     let username = 'default';
     try { const s = localStorage.getItem('user_info'); if (s) username = JSON.parse(s).username || 'default'; } catch {}
     const key = `onboarding_done_${username}`;
-    // 没完成过引导，或没有画像 → 强制显示
-    if (!localStorage.getItem(key) || !hasProfile) {
+    if (!localStorage.getItem(key)) {
       setShowOnboarding(true);
     }
-  }, [hasProfile]);
+  }, []);
 
   const loadActivityLogs = useCallback(() => {
     if (localStorage.getItem('is_guest') === 'true') return;
@@ -1345,7 +1359,15 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
               }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-500 to-violet-500 text-white font-semibold text-sm hover:from-purple-600 hover:to-violet-600 transition-all">
                 开始评估
               </button>
-              <p className="text-center text-[11px] text-white/20 mt-3">完成后即可使用全部功能</p>
+              <button onClick={() => {
+                let u = 'default';
+                try { const s = localStorage.getItem('user_info'); if (s) u = JSON.parse(s).username || 'default'; } catch {}
+                localStorage.setItem(`onboarding_done_${u}`, '1');
+                setShowOnboarding(false);
+              }} className="w-full py-2.5 rounded-xl border border-white/10 text-white/50 text-sm hover:text-white/80 hover:border-white/20 transition-all mt-2">
+                暂不评估，稍后再说
+              </button>
+              <p className="text-center text-[11px] text-white/20 mt-3">完成后即可使用全部功能；此提示只出现一次</p>
             </motion.div>
           </motion.div>
         )}

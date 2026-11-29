@@ -1,0 +1,707 @@
+'use client';
+
+/**
+ * 模型插槽设置页 /settings/models
+ * 对接后端 /api/models/*（model_slots）：槽位切换 / provider 管理 / 热重载
+ */
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  Brain,
+  CheckCircle2,
+  Eye,
+  Image as ImageIcon,
+  KeyRound,
+  Loader2,
+  Moon,
+  Plus,
+  RefreshCw,
+  ScanText,
+  Settings2,
+  Sun,
+  Trash2,
+  User,
+  Volume2,
+  Wrench,
+  X,
+} from 'lucide-react';
+import {
+  getModelProviders,
+  getModelSlots,
+  reloadModelConfig,
+  updateModelSlot,
+  upsertModelProvider,
+  type ModelProvider,
+  type ModelSlot,
+} from '@/lib/models-api';
+
+const SLOT_ICONS: Record<string, { icon: any; label: string; color: string }> = {
+  llm: { icon: Brain, label: '对话', color: 'text-amber-400 bg-amber-500/12' },
+  llm_fast: { icon: Brain, label: '快速', color: 'text-amber-300 bg-amber-500/10' },
+  llm_deep: { icon: Brain, label: '深度', color: 'text-orange-300 bg-orange-500/10' },
+  vision: { icon: Eye, label: '视觉', color: 'text-cyan-300 bg-cyan-500/10' },
+  image: { icon: ImageIcon, label: '图像', color: 'text-purple-300 bg-purple-500/10' },
+  tts: { icon: Volume2, label: '语音', color: 'text-emerald-300 bg-emerald-500/10' },
+  ocr: { icon: ScanText, label: 'OCR', color: 'text-rose-300 bg-rose-500/10' },
+};
+
+function slotMeta(slot: string) {
+  return (
+    SLOT_ICONS[slot] || { icon: Settings2, label: '模型', color: 'text-white/60 bg-white/[0.06]' }
+  );
+}
+
+export default function ModelsSettingsPage() {
+  const [slots, setSlots] = useState<ModelSlot[]>([]);
+  const [providers, setProviders] = useState<ModelProvider[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [switching, setSwitching] = useState<string | null>(null);
+  const [formProvider, setFormProvider] = useState('');
+  const [formModel, setFormModel] = useState('');
+  const [savingSlot, setSavingSlot] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
+  const [addForm, setAddForm] = useState({
+    name: '',
+    base_url: '',
+    api_key_env: '',
+    fallback_api_key_env: '',
+    api_key: '',
+  });
+  const [savingProvider, setSavingProvider] = useState(false);
+  const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // ── 账号 / 外观 / 偏好 ──
+  const [username, setUsername] = useState('');
+  const [role, setRole] = useState('');
+  const [pwOld, setPwOld] = useState('');
+  const [pwNew, setPwNew] = useState('');
+  const [pwConfirm, setPwConfirm] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [prefMode, setPrefMode] = useState<'standard' | 'deep_interactive'>('standard');
+  const [prefAudio, setPrefAudio] = useState(true);
+  const [prefNarr, setPrefNarr] = useState(true);
+
+  const showToast = (type: 'ok' | 'err', text: string) => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 3600);
+  };
+
+  // ── 加载账号与偏好 ──
+  useEffect(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('user_info') || '{}');
+      setUsername(u.username || '未登录');
+      setRole(u.role === 'teacher' ? '教师' : u.role === 'admin' ? '管理员' : '学生');
+    } catch {
+      setUsername('未登录');
+      setRole('学生');
+    }
+    setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+    setPrefMode(localStorage.getItem('pref_classroom_mode') === 'deep_interactive' ? 'deep_interactive' : 'standard');
+    setPrefAudio(localStorage.getItem('pref_classroom_audio') !== '0');
+    setPrefNarr(localStorage.getItem('pref_export_narration') !== '0');
+  }, []);
+
+  const applyTheme = (t: 'dark' | 'light') => {
+    setTheme(t);
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('qizhi-theme', t); } catch {}
+    showToast('ok', `已切换到${t === 'dark' ? '夜间' : '白天'}模式`);
+  };
+
+  const savePref = (key: string, value: string, msg: string) => {
+    try { localStorage.setItem(key, value); } catch {}
+    showToast('ok', msg);
+  };
+
+  const handleChangePassword = async () => {
+    if (!pwOld || !pwNew) {
+      showToast('err', '请填写原密码与新密码');
+      return;
+    }
+    if (pwNew.length < 6) {
+      showToast('err', '新密码至少 6 位');
+      return;
+    }
+    if (pwNew !== pwConfirm) {
+      showToast('err', '两次输入的新密码不一致');
+      return;
+    }
+    setPwSaving(true);
+    try {
+      const token = localStorage.getItem('auth_token') || '';
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ old_password: pwOld, new_password: pwNew }),
+      }).then((r) => r.json());
+      if (res.success) {
+        showToast('ok', res.message || '密码已修改');
+        setPwOld(''); setPwNew(''); setPwConfirm('');
+      } else {
+        showToast('err', res.message || res.error || '修改失败');
+      }
+    } catch {
+      showToast('err', '网络错误');
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  const handleClearCache = () => {
+    if (!window.confirm('将清除本地缓存的列表/画像/评估数据（不影响登录态与服务器数据），继续？')) return;
+    try {
+      const keep = new Set(['auth_token', 'user_info', 'is_guest', 'qizhi-theme', 'session_start']);
+      const toRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || keep.has(k)) continue;
+        if (
+          k.startsWith('activity_logs_') || k.startsWith('generated_resources_') ||
+          k.startsWith('profile_') || k.startsWith('radar_ai_scores_') ||
+          k.startsWith('onboarding_done_') || k.startsWith('courses_') ||
+          k.startsWith('grades_') || k.startsWith('pref_') || k.startsWith('classroom_')
+        ) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach((k) => localStorage.removeItem(k));
+      showToast('ok', `已清除 ${toRemove.length} 条本地缓存`);
+    } catch {
+      showToast('err', '清除失败');
+    }
+  };
+
+  const handleMemoryMaintenance = async () => {
+    try {
+      const token = localStorage.getItem('auth_token') || '';
+      const res = await fetch('/api/agent/memory/maintenance', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: '{}',
+      }).then((r) => r.json());
+      showToast(res.success ? 'ok' : 'err', res.message || (res.success ? '记忆维护完成' : '维护失败'));
+    } catch {
+      showToast('err', '网络错误');
+    }
+  };
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [slotsRes, provRes]: any[] = await Promise.all([getModelSlots(), getModelProviders()]);
+      setSlots(slotsRes?.data?.slots || []);
+      setProviders(provRes?.data?.providers || []);
+    } catch (e: any) {
+      showToast('err', e?.message || '加载模型配置失败');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const openSwitch = (slot: ModelSlot) => {
+    setSwitching(slot.slot);
+    setFormProvider(slot.provider || providers[0]?.name || '');
+    setFormModel(slot.model || '');
+  };
+
+  const handleSaveSlot = async () => {
+    if (!switching || !formProvider.trim() || !formModel.trim()) {
+      showToast('err', 'provider 与 model 均不能为空');
+      return;
+    }
+    setSavingSlot(true);
+    try {
+      const res: any = await updateModelSlot(switching, formProvider.trim(), formModel.trim());
+      if (res?.success) {
+        showToast('ok', res.message || `槽位 ${switching} 已切换（立即生效）`);
+        setSwitching(null);
+        refresh();
+      } else {
+        showToast('err', res?.message || '切换失败');
+      }
+    } catch (e: any) {
+      showToast('err', e?.message || '切换请求失败');
+    } finally {
+      setSavingSlot(false);
+    }
+  };
+
+  const handleAddProvider = async () => {
+    if (!addForm.name.trim() || !addForm.base_url.trim()) {
+      showToast('err', '名称与 base_url 不能为空');
+      return;
+    }
+    setSavingProvider(true);
+    try {
+      const payload: any = { name: addForm.name.trim(), base_url: addForm.base_url.trim() };
+      if (addForm.api_key_env.trim()) payload.api_key_env = addForm.api_key_env.trim();
+      if (addForm.fallback_api_key_env.trim()) payload.fallback_api_key_env = addForm.fallback_api_key_env.trim();
+      if (addForm.api_key.trim()) payload.api_key = addForm.api_key.trim();
+      const res: any = await upsertModelProvider(payload);
+      if (res?.success) {
+        showToast('ok', res.message || 'provider 已保存');
+        setShowAdd(false);
+        setAddForm({ name: '', base_url: '', api_key_env: '', fallback_api_key_env: '', api_key: '' });
+        refresh();
+      } else {
+        showToast('err', res?.message || '保存失败');
+      }
+    } catch (e: any) {
+      showToast('err', e?.message || '保存请求失败');
+    } finally {
+      setSavingProvider(false);
+    }
+  };
+
+  const handleReload = async () => {
+    try {
+      const res: any = await reloadModelConfig();
+      if (res?.success) {
+        showToast('ok', res.message || '已重新加载配置');
+        refresh();
+      } else {
+        showToast('err', res?.message || '重载失败');
+      }
+    } catch (e: any) {
+      showToast('err', e?.message || '重载请求失败');
+    }
+  };
+
+  return (
+    <div className="min-h-screen" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
+      <div className="max-w-5xl mx-auto px-6 py-10">
+        {/* 头部 */}
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <a
+              href="/dashboard"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 text-sm hover:text-white hover:border-amber-400/40 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> 返回工作台
+            </a>
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center">
+              <Settings2 className="w-5 h-5 text-amber-400" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">设置</h1>
+              <p className="text-white/45 text-sm">账号 · 外观 · 偏好 · 模型插槽</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowAdd((v) => !v)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#2A1600] text-sm font-medium transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              添加 provider
+            </button>
+            <button
+              onClick={handleReload}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/[0.1] bg-white/[0.03] text-white/70 text-sm hover:text-white hover:border-white/25 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              重新加载
+            </button>
+          </div>
+        </div>
+
+        {/* 热生效提示 */}
+        <div className="mt-5 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 leading-relaxed">
+          修改即热生效，无需重启 / 无需改代码：切换槽位或保存 provider 后，后续请求立即按新绑定解析模型；
+          密钥推荐用环境变量（api_key_env）管理，页面只展示脱敏值。
+        </div>
+
+        {/* ═══ 账号 ═══ */}
+        <div className="mt-8 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <User className="w-4 h-4 text-amber-400" />
+            <div className="text-sm text-white/70 font-medium">账号</div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <div className="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08]">
+              <span className="text-white/45 text-xs mr-2">当前用户</span>
+              <span className="text-white font-medium">{username}</span>
+            </div>
+            <div className="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08]">
+              <span className="text-white/45 text-xs mr-2">角色</span>
+              <span className="text-amber-300 font-medium">{role || '学生'}</span>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              { v: pwOld, set: setPwOld, ph: '原密码', type: 'password' },
+              { v: pwNew, set: setPwNew, ph: '新密码（≥6位）', type: 'password' },
+              { v: pwConfirm, set: setPwConfirm, ph: '确认新密码', type: 'password' },
+            ].map((f, i) => (
+              <input
+                key={i}
+                type={f.type}
+                value={f.v}
+                onChange={(e) => f.set(e.target.value)}
+                placeholder={f.ph}
+                className="rounded-lg bg-white/[0.05] border border-white/[0.1] px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400/50"
+              />
+            ))}
+          </div>
+          <button
+            onClick={handleChangePassword}
+            disabled={pwSaving}
+            className="mt-3 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-[#2A1600] text-sm font-semibold transition-colors"
+          >
+            {pwSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+            修改密码
+          </button>
+        </div>
+
+        {/* ═══ 外观 ═══ */}
+        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+          <div className="flex items-center gap-2 mb-4">
+            {theme === 'dark' ? <Moon className="w-4 h-4 text-amber-400" /> : <Sun className="w-4 h-4 text-amber-400" />}
+            <div className="text-sm text-white/70 font-medium">外观</div>
+          </div>
+          <div className="flex gap-3">
+            {([['dark', '夜间', Moon], ['light', '白天', Sun]] as const).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                onClick={() => applyTheme(key)}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  theme === key
+                    ? 'bg-amber-500 text-[#2A1600] shadow-lg shadow-amber-500/25'
+                    : 'bg-white/[0.05] border border-white/[0.1] text-white/60 hover:text-white hover:border-white/25'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* ═══ 课堂与导出偏好 ═══ */}
+        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Wrench className="w-4 h-4 text-amber-400" />
+            <div className="text-sm text-white/70 font-medium">课堂与导出偏好</div>
+          </div>
+          <div className="space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm text-white/80">课堂默认互动模式</div>
+                <div className="text-xs text-white/40">新建课堂时的默认选项，可随时更改</div>
+              </div>
+              <div className="flex gap-2">
+                {([['standard', '标准互动'], ['deep_interactive', '深度互动']] as const).map(([k, label]) => (
+                  <button
+                    key={k}
+                    onClick={() => { setPrefMode(k); savePref('pref_classroom_mode', k, `课堂默认模式已设为「${label}」`); }}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      prefMode === k ? 'bg-amber-500 text-[#2A1600]' : 'bg-white/[0.05] border border-white/[0.1] text-white/60 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm text-white/80">课堂旁白朗读</div>
+                <div className="text-xs text-white/40">进入课堂时是否默认开启 TTS 语音</div>
+              </div>
+              <button
+                onClick={() => { const v = !prefAudio; setPrefAudio(v); savePref('pref_classroom_audio', v ? '1' : '0', `旁白朗读已默认${v ? '开启' : '关闭'}`); }}
+                className={`w-28 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${prefAudio ? 'bg-amber-500 text-[#2A1600]' : 'bg-white/[0.05] border border-white/[0.1] text-white/60'}`}
+              >
+                {prefAudio ? '默认开启' : '默认关闭'}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm text-white/80">课件导出默认配音</div>
+                <div className="text-xs text-white/40">导出 PPTX / HTML / MP4 时默认合成旁白语音</div>
+              </div>
+              <button
+                onClick={() => { const v = !prefNarr; setPrefNarr(v); savePref('pref_export_narration', v ? '1' : '0', `导出配音已默认${v ? '开启' : '关闭'}`); }}
+                className={`w-28 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${prefNarr ? 'bg-amber-500 text-[#2A1600]' : 'bg-white/[0.05] border border-white/[0.1] text-white/60'}`}
+              >
+                {prefNarr ? '默认开启' : '默认关闭'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* ═══ 数据与维护 ═══ */}
+        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Trash2 className="w-4 h-4 text-amber-400" />
+            <div className="text-sm text-white/70 font-medium">数据与维护</div>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={handleMemoryMaintenance}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/[0.05] border border-white/[0.1] text-white/70 text-sm hover:text-white hover:border-amber-400/40 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" /> 记忆维护
+            </button>
+            <button
+              onClick={handleClearCache}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-red-400/30 text-red-300/80 text-sm hover:bg-red-400/10 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" /> 清除本地缓存
+            </button>
+          </div>
+        </div>
+
+        {/* ═══ 模型插槽 ═══ */}
+        <div className="mt-8 mb-3 text-sm text-white/70 font-medium">模型插槽</div>
+
+        {/* 添加 provider 表单 */}
+        {showAdd && (
+          <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="text-sm text-white/70 font-medium">新增 / 更新 provider</div>
+              <button onClick={() => setShowAdd(false)} className="text-white/40 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                { key: 'name', label: '名称 *', ph: '例如：local / mimo / deepseek' },
+                { key: 'base_url', label: 'Base URL *', ph: 'http://127.0.0.1:11434/v1' },
+                { key: 'api_key_env', label: 'API Key 环境变量', ph: 'LOCAL_LLM_API_KEY' },
+                { key: 'fallback_api_key_env', label: '备用 Key 环境变量', ph: 'MIMO_API_KEY' },
+                { key: 'api_key', label: 'API Key（直接填写，不推荐）', ph: 'sk-...' },
+              ].map((f) => (
+                <div key={f.key}>
+                  <label className="block text-xs text-white/50 mb-1.5">{f.label}</label>
+                  <input
+                    value={(addForm as any)[f.key]}
+                    onChange={(e) => setAddForm((p) => ({ ...p, [f.key]: e.target.value }))}
+                    placeholder={f.ph}
+                    className="w-full rounded-lg bg-white/[0.05] border border-white/[0.1] px-3 py-2 text-sm text-white outline-none focus:border-amber-400/50"
+                  />
+                </div>
+              ))}
+            </div>
+            <button
+              onClick={handleAddProvider}
+              disabled={savingProvider}
+              className="mt-4 flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-[#2A1600] text-sm font-medium transition-colors"
+            >
+              {savingProvider ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              保存 provider
+            </button>
+          </div>
+        )}
+
+        {/* 槽位表格 */}
+        <div className="mt-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
+          <div className="px-5 py-4 border-b border-white/[0.07] flex items-center justify-between">
+            <div className="text-sm text-white/70 font-medium">槽位绑定（{slots.length}）</div>
+            {loading && <Loader2 className="w-4 h-4 text-white/40 animate-spin" />}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-white/40 text-xs">
+                  <th className="text-left font-normal px-5 py-3">槽位</th>
+                  <th className="text-left font-normal px-5 py-3">当前绑定</th>
+                  <th className="text-left font-normal px-5 py-3">Base URL</th>
+                  <th className="text-left font-normal px-5 py-3">密钥</th>
+                  <th className="text-left font-normal px-5 py-3">来源</th>
+                  <th className="text-right font-normal px-5 py-3">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {slots.length === 0 && !loading && (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-10 text-center text-white/35">
+                      暂无槽位配置，请检查 config/model_slots.yaml 或点击「重新加载」
+                    </td>
+                  </tr>
+                )}
+                {slots.map((slot) => {
+                  const meta = slotMeta(slot.slot);
+                  const Icon = meta.icon;
+                  return (
+                    <tr key={slot.slot} className="border-t border-white/[0.05] hover:bg-white/[0.02]">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${meta.color}`}>
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="text-white/90 font-medium">{slot.slot}</div>
+                            <div className="text-[10px] text-white/35">{meta.label}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {slot.error ? (
+                          <span className="text-red-300 text-xs">{slot.error}</span>
+                        ) : (
+                          <span className="text-white/85">
+                            <span className="text-amber-300">{slot.provider}</span>
+                            <span className="text-white/30 mx-1">:</span>
+                            {slot.model}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-white/50 text-xs font-mono max-w-[220px] truncate">
+                        {slot.base_url || '—'}
+                      </td>
+                      <td className="px-5 py-3.5 text-white/50 text-xs font-mono">{slot.api_key_masked || '—'}</td>
+                      <td className="px-5 py-3.5">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-white/50">
+                          {slot.source || 'yaml'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <button
+                          onClick={() => openSwitch(slot)}
+                          className="text-sm font-semibold px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#2A1600] shadow-lg shadow-amber-500/25 transition-colors"
+                        >
+                          切换
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* provider 列表 */}
+        <div className="mt-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+          <div className="text-sm text-white/70 font-medium mb-4">可用 provider（{providers.length}）</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {providers.map((p) => (
+              <div key={p.name} className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-white/90 font-medium">{p.name}</div>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded ${
+                      p.has_api_key ? 'bg-emerald-500/12 text-emerald-300' : 'bg-red-500/12 text-red-300'
+                    }`}
+                  >
+                    {p.has_api_key ? '已配置密钥' : '缺密钥'}
+                  </span>
+                </div>
+                <div className="text-xs text-white/45 font-mono mt-1.5 truncate">{p.base_url}</div>
+                {p.api_key_env ? (
+                  <div className="text-[11px] text-white/35 mt-1">env: {p.api_key_env}</div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 切换弹层 */}
+      {switching && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center px-4 backdrop-blur-sm"
+          style={{ background: 'rgba(0, 0, 0, 0.75)' }}
+          onClick={() => setSwitching(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border-2 border-amber-400/60 bg-[var(--panel)] p-6 shadow-[0_0_60px_rgba(245,158,11,0.35)]"
+            style={{ animation: 'modelSlotPop .18s ease-out' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <style>{`@keyframes modelSlotPop { from { transform: scale(.92); opacity: 0 } to { transform: scale(1); opacity: 1 } }`}</style>
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-2.5">
+                {(() => { const meta = slotMeta(switching); const Icon = meta.icon; return (
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${meta.color}`}>
+                    <Icon className="w-5 h-5" />
+                  </span>
+                ); })()}
+                <div>
+                  <div className="text-white text-lg font-bold">切换槽位 · <span className="text-amber-300">{switching}</span></div>
+                  <div className="text-white/45 text-xs">{slotMeta(switching).label}能力</div>
+                </div>
+              </div>
+              <button onClick={() => setSwitching(null)} className="text-white/40 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-amber-200/80 text-xs mb-5 mt-2">保存后立即热生效，无需重启服务或修改代码。</p>
+
+            <label className="block text-xs text-white/50 mb-1.5">provider</label>
+            <select
+              value={formProvider}
+              onChange={(e) => setFormProvider(e.target.value)}
+              className="w-full rounded-lg bg-white/[0.06] border border-white/[0.12] px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400/50"
+            >
+              {providers.map((p) => (
+                <option key={p.name} value={p.name} style={{ background: 'var(--panel)' }}>
+                  {p.name}（{p.has_api_key ? '有密钥' : '缺密钥'}）
+                </option>
+              ))}
+            </select>
+
+            <label className="block text-xs text-white/50 mt-4 mb-1.5">model</label>
+            <input
+              value={formModel}
+              onChange={(e) => setFormModel(e.target.value)}
+              placeholder="例如：mimo-v2.5-pro / deepseek-chat"
+              className="w-full rounded-lg bg-white/[0.06] border border-white/[0.12] px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400/50"
+            />
+
+            <div className="mt-3 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-[11px] text-white/45 leading-relaxed">
+              测试说明：保存后可在本页查看最新绑定（provider : model 与 base_url）；
+              也可直接触发一次业务请求（如课件导出的 TTS / 对话问答）验证连通性。
+              若 provider 显示「缺密钥」，请先在下方表单补充 api_key_env 或 api_key。
+            </div>
+
+            <div className="flex gap-3 mt-5">
+              <button
+                onClick={() => setSwitching(null)}
+                className="flex-1 rounded-lg border border-white/[0.12] py-2.5 text-sm text-white/70 hover:text-white transition-colors"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleSaveSlot}
+                disabled={savingSlot}
+                className="flex-1 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 py-2.5 text-sm font-semibold text-[#2A1600] flex items-center justify-center gap-2 transition-colors"
+              >
+                {savingSlot ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                保存并生效
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* toast */}
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-[60] rounded-xl px-4 py-3 text-sm shadow-lg border ${
+            toast.type === 'ok'
+              ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
+              : 'border-red-400/30 bg-red-500/15 text-red-200'
+          }`}
+        >
+          {toast.text}
+        </div>
+      )}
+    </div>
+  );
+}

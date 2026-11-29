@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuthStore } from '@/stores';
-import { LogIn, LogOut, User } from 'lucide-react';
+import { LogIn, LogOut, Settings2, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ThemeToggle from '@/components/shared/ThemeToggle';
 
@@ -78,6 +78,15 @@ export default function FloatingMenu() {
             <User className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span className="text-xs font-mono tracking-[0.08em] text-[var(--ink-2)]">{username}</span>
           </div>
+          <a
+            href="/settings/models"
+            title="设置"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[var(--line)] text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            style={{ background: 'var(--glass-bg)', backdropFilter: 'blur(12px)', color: 'var(--ink-2)' }}
+          >
+            <Settings2 className="w-3.5 h-3.5" />
+            <span>设置</span>
+          </a>
           <button
             onClick={handleLogout}
             className="flex items-center gap-1.5 px-4 py-2 rounded-sm border text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200"

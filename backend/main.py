@@ -19,9 +19,13 @@ from slowapi.errors import RateLimitExceeded
 
 from backend.api.agent import router as agent_router
 from backend.api.auth import router as auth_router
+from backend.api.classroom import router as classroom_router
 from backend.api.collaboration import router as collaboration_router
+from backend.api.courseware_export import router as courseware_export_router
 from backend.api.exam import router as exam_router
 from backend.api.lesson import router as lesson_router
+from backend.api.model_slots import router as model_slots_router
+from backend.api.pbl import router as pbl_router
 from backend.api.stream import router as stream_router
 from backend.api.student_class import router as student_class_router
 from backend.api.teacher import router as teacher_router
@@ -257,6 +261,10 @@ app.include_router(teacher_router, prefix="/api/teacher", tags=["老师端"])
 app.include_router(student_class_router, prefix="/api/student", tags=["学生班级"])
 app.include_router(lesson_router, prefix="/api/lesson", tags=["教案PPT"])
 app.include_router(exam_router, prefix="/api/exam", tags=["AI出题与批改"])
+app.include_router(model_slots_router, prefix="/api", tags=["模型插槽"])
+app.include_router(pbl_router, prefix="/api", tags=["PBL项目式学习"])
+app.include_router(classroom_router, prefix="/api", tags=["沉浸式课堂"])
+app.include_router(courseware_export_router, prefix="/api", tags=["课件导出"])
 
 # 静态文件
 exports_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "exports")

@@ -43,7 +43,7 @@ const TABS: { key: ProfileTab; label: string; icon: any }[] = [
   { key: 'profile', label: '画像', icon: User },
   { key: 'schedule', label: '课程表', icon: CalendarDays },
   { key: 'myClass', label: '我的班级', icon: Users },
-  { key: 'classAssignments', label: '班级作业', icon: ClipboardList },
+  { key: 'classAssignments', label: '班级考试', icon: ClipboardList },
 ];
 
 const DAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
@@ -323,7 +323,7 @@ function SemesterSelector({ current, semesters, onChange }: { current: string; s
         <CalendarDays className="w-4 h-4 text-purple-400" />{current || '选择学期'}<ChevronDown className="w-3 h-3" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-56 bg-[#0f1a30] border border-white/[0.1] rounded-xl shadow-2xl z-50 overflow-hidden">
+        <div className="absolute right-0 top-full mt-1 w-56 bg-[var(--panel)] border border-white/[0.1] rounded-xl shadow-2xl z-50 overflow-hidden">
           {/* 已有学期 */}
           {semesters.length > 0 && (
             <div className="max-h-40 overflow-y-auto">
@@ -664,7 +664,7 @@ function ScheduleTabContent({ courses, loading, semester, onSave, onImport, onCo
             <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="课程名称 *"
               className="px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-lg text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-purple-400/30" />
             <select value={form.day} onChange={e => setForm(p => ({ ...p, day: e.target.value }))}
-              className="px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-lg text-sm text-white focus:outline-none [&>option]:bg-[#0f1a30] [&>option]:text-white">
+              className="px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-lg text-sm text-white focus:outline-none [&>option]:bg-[var(--panel)] [&>option]:text-white">
               {DAYS.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
             <div className="flex gap-1 items-center">

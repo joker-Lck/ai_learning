@@ -207,6 +207,17 @@ SCHEMA: dict[str, list[str]] = {
             CONSTRAINT fk_resource_safety_resource FOREIGN KEY (resource_id) REFERENCES learning_resources(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         """,
+        """
+        CREATE TABLE IF NOT EXISTS courseware_exports (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            user_id BIGINT,
+            title VARCHAR(512),
+            format VARCHAR(32) NOT NULL,
+            file_path VARCHAR(1024),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_courseware_exports_user (user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
     ],
     "ai_paths": [
         """
@@ -272,6 +283,35 @@ SCHEMA: dict[str, list[str]] = {
             confidence_score DOUBLE,
             KEY idx_tutor_knowledge_refs_message (message_id),
             CONSTRAINT fk_tutor_knowledge_refs_message FOREIGN KEY (message_id) REFERENCES tutor_messages(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS pbl_projects (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            user_id BIGINT NOT NULL,
+            title VARCHAR(512) NOT NULL,
+            subject VARCHAR(255),
+            goal TEXT,
+            summary TEXT,
+            plan LONGTEXT,
+            review LONGTEXT,
+            status VARCHAR(32) DEFAULT 'planning',
+            progress INT DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            KEY idx_pbl_projects_user (user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS pbl_messages (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            project_id BIGINT NOT NULL,
+            milestone_idx INT DEFAULT -1,
+            role VARCHAR(32) NOT NULL,
+            content LONGTEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_pbl_messages_project (project_id, milestone_idx),
+            CONSTRAINT fk_pbl_messages_project FOREIGN KEY (project_id) REFERENCES pbl_projects(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         """,
     ],
@@ -428,6 +468,7 @@ SCHEMA: dict[str, list[str]] = {
             assigned_by BIGINT NOT NULL,
             title VARCHAR(255) DEFAULT '',
             due_at TIMESTAMP NULL DEFAULT NULL,
+            duration_minutes INT NULL DEFAULT NULL,
             status VARCHAR(32) DEFAULT 'active',
             allow_late TINYINT DEFAULT 1,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -575,6 +616,34 @@ SCHEMA: dict[str, list[str]] = {
             progress INT DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             completed_at TIMESTAMP NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS classroom_sessions (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            user_id BIGINT,
+            title VARCHAR(512),
+            subject VARCHAR(255),
+            topic VARCHAR(255),
+            mode VARCHAR(32) DEFAULT 'standard',
+            scenes LONGTEXT,
+            status VARCHAR(32) DEFAULT 'ready',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            KEY idx_classroom_sessions_user (user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS classroom_interactions (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            session_id BIGINT NOT NULL,
+            user_id BIGINT,
+            scene_idx INT DEFAULT -1,
+            question TEXT,
+            answer LONGTEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_classroom_interactions_session (session_id),
+            CONSTRAINT fk_classroom_interactions_session FOREIGN KEY (session_id) REFERENCES classroom_sessions(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         """,
     ],
@@ -903,9 +972,9 @@ SKIP_TABLES = {
 TABLE_ORDER = {
     "ai_auth": ["users", "sessions", "classes", "class_students"],
     "ai_profiles": ["student_profiles", "course_schedules", "student_grades", "error_notes", "study_plans"],
-    "ai_resources": ["learning_resources", "resource_safety_logs"],
+    "ai_resources": ["learning_resources", "resource_safety_logs", "courseware_exports"],
     "ai_paths": ["learning_paths", "path_progress"],
-    "ai_tutor": ["tutor_sessions", "tutor_messages", "tutor_knowledge_refs"],
+    "ai_tutor": ["tutor_sessions", "tutor_messages", "tutor_knowledge_refs", "pbl_projects", "pbl_messages"],
     "ai_assessments": [
         "learning_assessments",
         "assessment_dimensions",
@@ -925,7 +994,7 @@ TABLE_ORDER = {
         "learning_activities_feed",
         "peer_reviews",
     ],
-    "ai_agents": ["agent_collaboration_logs", "agent_tasks"],
+    "ai_agents": ["agent_collaboration_logs", "agent_tasks", "classroom_sessions", "classroom_interactions"],
     "ai_rag_knowledge": [
         "document_categories",
         "knowledge_documents",

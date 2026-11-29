@@ -1,113 +1,262 @@
 @echo off
-chcp 65001 >nul 2>&1
-title AI Learning Agent
-setlocal
+chcp 936 >nul
+title AI½ÌÑ§¸¨ÖúÏµÍ³ - Ò»¼üÆô¶¯Æ÷
+setlocal EnableDelayedExpansion
 cd /d "%~dp0.."
 set "ROOT=%CD%\"
 
-echo ========================================
-echo   AI Learning Agent - Starting...
-echo ========================================
+rem ==========================================================
+rem  AI½ÌÑ§¸¨ÖúÏµÍ³ ¡ª Î¨Ò»Æô¶¯Èë¿Ú£¨ÆäÓàÆô¶¯½Å±¾ÒÑºÏ²¢µ½ÕâÀï£©
+rem
+rem  ÓÃ·¨£º
+rem    Æô¶¯.bat                 ±¾µØÆô¶¯£¨5 Ãë²Ëµ¥£¬Ä¬ÈÏ 1£©
+rem    Æô¶¯.bat local           ±¾µØÆô¶¯
+rem    Æô¶¯.bat local standalone ±¾µØÆô¶¯£¨Ç°¶ËÓÃÉú²ú¹¹½¨£©
+rem    Æô¶¯.bat tunnel          ±¾µØÆô¶¯ + ÁÙÊ±¹«ÍøÁ´½Ó
+rem    Æô¶¯.bat tunnel-fixed    ±¾µØÆô¶¯ + ¹Ì¶¨¹«ÍøÁ´½Ó
+rem    Æô¶¯.bat stop            Í£Ö¹È«²¿·þÎñ
+rem
+rem  ÖÕ¶Ë´°¿Ú×î¶à 2 ¸ö£ººó¶Ë + Ç°¶Ë£»
+rem  MySQL Óë¹«ÍøËíµÀÔÚºóÌ¨Òþ²ØÔËÐÐ£¬ÈÕÖ¾¼û logs\ Óë 03_ÄÚÍø´©Í¸\tunnel.log
+rem ==========================================================
 
-:: æ£€æŸ¥ Python è™šæ‹ŸçŽ¯å¢ƒ
+set "BE_PORT=8000"
+set "FE_PORT=3001"
+set "MYSQL_PORT=3306"
+set "MYSQL_HOME=C:\Program Files\MySQL\MySQL Server 8.4"
+set "MYSQL_DATADIR=C:\ProgramData\MySQL\MySQL Server 8.4\data"
+set "TUNNEL_NAME=aijiaoxue"
+set "TUNNEL_KEY=F:\aitunnel\id_ed25519"
+set "SSH=%SystemRoot%\System32\OpenSSH\ssh.exe"
+set "TUNNEL_DIR=%ROOT%03_ÄÚÍø´©Í¸"
+set "FRONTEND_MODE=dev"
+set "TUNNEL_MODE="
+
+set "ACTION=%~1"
+set "MODE2=%~2"
+if not "%MODE2%"=="" set "FRONTEND_MODE=%MODE2%"
+if "%ACTION%"=="" goto menu
+goto dispatch
+
+:menu
+echo.
+echo   ============================================
+echo    AI ½ÌÑ§¸¨ÖúÏµÍ³ ¡ª Ò»¼üÆô¶¯
+echo   ============================================
+echo    [1] ±¾µØÆô¶¯£¨Ä¬ÈÏ£©
+echo    [2] ±¾µØÆô¶¯ + ÁÙÊ±¹«ÍøÁ´½Ó
+echo    [3] ±¾µØÆô¶¯ + ¹Ì¶¨¹«ÍøÁ´½Ó
+echo    [4] Í£Ö¹È«²¿·þÎñ
+echo   ============================================
+choice /C 1234 /T 5 /D 1 /N /M "ÇëÑ¡Ôñ£¨5 ÃëºóÄ¬ÈÏ [1]£©: "
+if errorlevel 4 (set "ACTION=stop") else if errorlevel 3 (set "ACTION=tunnel-fixed") else if errorlevel 2 (set "ACTION=tunnel") else (set "ACTION=local")
+goto dispatch
+
+:dispatch
+if /I "%ACTION%"=="stop" goto stop_all
+if /I "%ACTION%"=="tunnel" set "TUNNEL_MODE=temp"
+if /I "%ACTION%"=="tunnel-fixed" set "TUNNEL_MODE=fixed"
+if /I "%ACTION%"=="standalone" set "FRONTEND_MODE=standalone"
+if /I "%ACTION%"=="local" set "FRONTEND_MODE=%FRONTEND_MODE%"
+goto preflight
+
+rem ==================== Æô¶¯Ç°¼ì²é ====================
+:preflight
+echo.
+echo   [¼ì²é] ÔËÐÐ»·¾³...
 if not exist "%ROOT%.venv\Scripts\python.exe" (
-    echo [ERROR] .venv not found
-    echo        Run setup.bat first to configure the environment
-    pause
-    exit /b 1
+    echo   [X] È±ÉÙ .venv£¬ÇëÏÈÔËÐÐ scripts\setup.bat
+    pause & exit /b 1
 )
-echo [OK] Python venv
-
-:: æ£€æŸ¥ Node.js
 node --version >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] Node.js not found
-    pause
-    exit /b 1
+    echo   [X] Î´ÕÒµ½ Node.js
+    pause & exit /b 1
 )
-echo [OK] Node.js
-
-:: æ£€æŸ¥ .env
 if not exist "%ROOT%.env" (
     if exist "%ROOT%.env.example" (
         copy "%ROOT%.env.example" "%ROOT%.env" >nul
-        echo [WARN] .env created from .env.example - please edit it
-        pause
+        echo   [!] ÒÑ´Ó .env.example Éú³É .env£¬ÇëÌîÐ´ÅäÖÃºóÖØÐÂÆô¶¯
+        pause & exit /b 1
     ) else (
-        echo [ERROR] .env not found and no .env.example
-        pause
-        exit /b 1
+        echo   [X] È±ÉÙ .env
+        pause & exit /b 1
     )
 )
-echo [OK] .env exists
+echo   [OK] venv / Node / .env
 
-:: æ€æŽ‰å ç”¨ç«¯å£çš„æ—§è¿›ç¨‹
-echo [1/5] Cleaning up old processes...
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr :8000 ^| findstr LISTENING') do (
-    echo        Killing old backend process %%a
-    taskkill /F /PID %%a >nul 2>&1
+rem ==================== MySQL£¨Òþ²ØºóÌ¨£© ====================
+call :port_busy %MYSQL_PORT%
+if not errorlevel 1 goto mysql_ready
+echo   [1/4] Æô¶¯ MySQL£¨ºóÌ¨Òþ²Ø£©...
+if not exist "%MYSQL_HOME%\bin\mysqld.exe" (
+    echo   [X] Î´ÕÒµ½ mysqld£º%MYSQL_HOME%
+    pause & exit /b 1
 )
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr :3000 ^| findstr LISTENING') do (
-    echo        Killing old frontend process %%a
-    taskkill /F /PID %%a >nul 2>&1
-)
-echo [OK] Ports cleared
-
-:: æ£€æŸ¥åŽç«¯ä¾èµ–
-echo [2/5] Backend deps...
-"%ROOT%.venv\Scripts\python.exe" -m pip show fastapi >nul 2>&1
+for %%I in ("%MYSQL_HOME%\bin\mysqld.exe") do set "MYSQLD_EXE=%%~sI"
+for %%I in ("%MYSQL_DATADIR%") do set "ARG_DATADIR=--datadir=%%~sI"
+set "ARG_PORT=--port=%MYSQL_PORT%"
+powershell -NoProfile -Command "Start-Process -FilePath $env:MYSQLD_EXE -ArgumentList $env:ARG_DATADIR,$env:ARG_PORT -WindowStyle Hidden"
+call :wait_port %MYSQL_PORT% 30
 if errorlevel 1 (
-    echo        Installing backend packages...
-    "%ROOT%.venv\Scripts\python.exe" -m pip install -r "%ROOT%backend\requirements.txt" -q
+    echo   [X] MySQL Æô¶¯³¬Ê±£¬Ïê¼û logs\mysqld.err.log
+    pause & exit /b 1
 )
-echo [OK] Backend deps
+echo   [OK] MySQL :%MYSQL_PORT%
+goto backend_start
+:mysql_ready
+echo   [1/4] MySQL ÒÑÔÚÔËÐÐ
 
-:: æ£€æŸ¥å‰ç«¯ä¾èµ–
-echo [3/5] Frontend deps...
-if not exist "%ROOT%frontend\node_modules" (
-    echo        Installing frontend packages...
-    cd /d "%ROOT%frontend"
-    call npm install -q
-    cd /d "%ROOT%"
+rem ==================== ºó¶Ë£¨ÖÕ¶Ë 1/2£© ====================
+:backend_start
+call :port_busy %BE_PORT%
+if not errorlevel 1 goto frontend_start
+echo   [2/4] Æô¶¯ºó¶Ë :%BE_PORT% £¨ÖÕ¶Ë 1/2£©
+start "AI½ÌÑ§¸¨ÖúÏµÍ³ - ºó¶Ë :%BE_PORT%" /D "%ROOT%" cmd /k ""%ROOT%.venv\Scripts\python.exe" -m uvicorn backend.main:app --host 0.0.0.0 --port %BE_PORT%"
+echo         µÈ´ýºó¶Ë¾ÍÐ÷£¨¼ÓÔØÇ¶ÈëÄ£ÐÍÔ¼ 20-60 Ãë£©...
+call :wait_http http://localhost:%BE_PORT%/api/health 90
+if errorlevel 1 (
+    echo   [X] ºó¶ËÆô¶¯³¬Ê±£¬Çë²é¿´¡¸ºó¶Ë¡¹ÖÕ¶Ë´°¿Ú
+    pause & exit /b 1
 )
-echo [OK] Frontend deps
+echo   [OK] ºó¶Ë¾ÍÐ÷
+goto frontend_start2
+:frontend_start
+echo   [2/4] ºó¶ËÒÑÔÚÔËÐÐ :%BE_PORT%
 
-:: å¯åŠ¨åŽç«¯
-echo [4/5] Starting backend...
-start "Backend" /D "%ROOT%" cmd /k ".venv\Scripts\python.exe -m uvicorn backend.main:app --host 0.0.0.0 --port 8000"
+rem ==================== Ç°¶Ë£¨ÖÕ¶Ë 2/2£© ====================
+:frontend_start2
+call :port_busy %FE_PORT%
+if not errorlevel 1 goto frontend_ready
+echo   [3/4] Æô¶¯Ç°¶Ë :%FE_PORT% £¨ÖÕ¶Ë 2/2£¬Ä£Ê½=%FRONTEND_MODE%£©
+if /I "%FRONTEND_MODE%"=="standalone" goto fe_standalone
+start "AI½ÌÑ§¸¨ÖúÏµÍ³ - Ç°¶Ë :%FE_PORT%" /D "%ROOT%frontend" cmd /k "set PORT=%FE_PORT%&& npx next dev --turbo --port %FE_PORT%"
+goto fe_wait
+:fe_standalone
+if not exist "%ROOT%frontend\.next\standalone\server.js" (
+    echo   [!] Î´ÕÒµ½Éú²ú¹¹½¨£¬»ØÍË¿ª·¢Ä£Ê½£¨ÈçÐè¹¹½¨£ºcd frontend ^&^& npm run build£©
+    start "AI½ÌÑ§¸¨ÖúÏµÍ³ - Ç°¶Ë :%FE_PORT%" /D "%ROOT%frontend" cmd /k "set PORT=%FE_PORT%&& npx next dev --turbo --port %FE_PORT%"
+    goto fe_wait
+)
+if exist "%ROOT%frontend\.next\static" (
+    powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path '%ROOT%frontend\.next\standalone\.next' | Out-Null; Copy-Item -Recurse -Force '%ROOT%frontend\.next\static' '%ROOT%frontend\.next\standalone\.next\static'"
+)
+start "AI½ÌÑ§¸¨ÖúÏµÍ³ - Ç°¶Ë :%FE_PORT%" /D "%ROOT%frontend" cmd /k "set NODE_ENV=production&& set PORT=%FE_PORT%&& set HOSTNAME=0.0.0.0&& node .next\standalone\server.js"
+:fe_wait
+call :wait_http http://localhost:%FE_PORT%/ 90
+if errorlevel 1 (
+    echo   [X] Ç°¶ËÆô¶¯³¬Ê±£¬Çë²é¿´¡¸Ç°¶Ë¡¹ÖÕ¶Ë´°¿Ú
+    pause & exit /b 1
+)
+echo   [OK] Ç°¶Ë¾ÍÐ÷
+goto tunnel_start
+:frontend_ready
+echo   [3/4] Ç°¶ËÒÑÔÚÔËÐÐ :%FE_PORT%
 
-:: ç­‰å¾…åŽç«¯å¯åŠ¨
-echo        Waiting for backend...
-:wait_backend
-timeout /t 2 /nobreak >nul
-curl -s http://localhost:8000/api/health >nul 2>&1
-if errorlevel 1 goto wait_backend
-echo [OK] Backend started
+rem ==================== ¹«ÍøËíµÀ£¨Òþ²ØºóÌ¨£© ====================
+:tunnel_start
+if "%TUNNEL_MODE%"=="" goto summary
+if not exist "%SSH%" (
+    echo   [X] Î´ÕÒµ½ OpenSSH ssh.exe£¬ÎÞ·¨´©Í¸
+    goto summary
+)
+echo   [4/4] ½¨Á¢¹«ÍøËíµÀ£¨ºóÌ¨Òþ²Ø£©...
+del "%TUNNEL_DIR%\tunnel.log" 2>nul
+if "%TUNNEL_MODE%"=="fixed" goto tunnel_fixed
+goto tunnel_temp
 
-:: å¯åŠ¨å‰ç«¯
-echo [5/5] Starting frontend...
-start "Frontend" /D "%ROOT%frontend" cmd /k "npm run dev"
+:tunnel_fixed
+if not exist "%TUNNEL_KEY%" (
+    echo   [X] È±ÉÙËíµÀÃÜÔ¿£º%TUNNEL_KEY%
+    goto summary
+)
+powershell -NoProfile -Command "Start-Process -FilePath '%SSH%' -ArgumentList '-o','StrictHostKeyChecking=accept-new','-o','ServerAliveInterval=30','-o','ServerAliveCountMax=3','-o','ExitOnForwardFailure=yes','-i','%TUNNEL_KEY%','-R','%TUNNEL_NAME%:80:localhost:%FE_PORT%','serveo.net' -WindowStyle Hidden -RedirectStandardOutput '%TUNNEL_DIR%\tunnel.log' -RedirectStandardError '%TUNNEL_DIR%\tunnel.err'"
+set "PUBLIC_URL=https://%TUNNEL_NAME%.serveousercontent.com"
+echo   [OK] ¹Ì¶¨¹«ÍøÁ´½Ó: %PUBLIC_URL%
+goto summary
 
-:: ç­‰å¾…å‰ç«¯å¯åŠ¨
-echo        Waiting for frontend...
-:wait_frontend
-timeout /t 2 /nobreak >nul
-curl -s http://localhost:3000 >nul 2>&1
-if errorlevel 1 goto wait_frontend
-echo [OK] Frontend started
+:tunnel_temp
+powershell -NoProfile -Command "Start-Process -FilePath '%SSH%' -ArgumentList '-o','StrictHostKeyChecking=accept-new','-o','ServerAliveInterval=30','-o','ExitOnForwardFailure=yes','-R','80:localhost:%FE_PORT%','serveo.net' -WindowStyle Hidden -RedirectStandardOutput '%TUNNEL_DIR%\tunnel.log' -RedirectStandardError '%TUNNEL_DIR%\tunnel.err'"
+echo         µÈ´ýÁÙÊ±¹«ÍøÁ´½Ó...
+set /a _tn=0
+:tunnel_wait
+ping -n 3 127.0.0.1 >nul
+findstr /C:"serveousercontent.com" "%TUNNEL_DIR%\tunnel.log" >nul 2>&1
+if not errorlevel 1 goto tunnel_ok
+set /a _tn+=1
+if !_tn! LSS 30 goto tunnel_wait
+echo   [!] ËíµÀ½¨Á¢³¬Ê±£¬¿ÉÉÔºó²é¿´ 03_ÄÚÍø´©Í¸\tunnel.log
+goto summary
+:tunnel_ok
+for /f "tokens=*" %%u in ('findstr /C:"serveousercontent.com" "%TUNNEL_DIR%\tunnel.log"') do set "PUBLIC_URL=%%u"
+echo   [OK] ÁÙÊ±¹«ÍøÁ´½Ó: %PUBLIC_URL%
+goto summary
 
+rem ==================== »ã×Ü ====================
+:summary
 echo.
-echo ========================================
-echo   System Started!
-echo ========================================
+echo   ============================================
+echo    Æô¶¯Íê³É£¨·þÎñÔÚºóÌ¨/¶ÀÁ¢ÖÕ¶ËÔËÐÐ£©
+echo    ±¾µØ:  http://localhost:%FE_PORT%
+echo    API:   http://localhost:%BE_PORT%/api/docs
+if defined PUBLIC_URL echo    ¹«Íø:  %PUBLIC_URL%
 echo.
-echo   Frontend: http://localhost:3000
-echo   Backend:  http://localhost:8000
-echo   API Docs: http://localhost:8000/api/docs
+echo    Í£Ö¹È«²¿: Æô¶¯.bat stop
+echo   ============================================
+if defined PUBLIC_URL start "" "%PUBLIC_URL%"
+start "" "http://localhost:%FE_PORT%"
+ping -n 6 127.0.0.1 >nul
+exit /b 0
+
+rem ==================== Í£Ö¹È«²¿ ====================
+:stop_all
 echo.
+echo   ÕýÔÚÍ£Ö¹È«²¿·þÎñ...
+call :kill_port %BE_PORT% python
+call :kill_port %FE_PORT% node
+call :kill_port 3000 node
+call :kill_port 3002 node
+call :kill_port %MYSQL_PORT% mysqld
+if exist "%SSH%" (
+    for /f "tokens=2" %%p in ('tasklist /FI "IMAGENAME eq ssh.exe" /FO LIST ^| findstr /I "PID"') do taskkill /F /PID %%p >nul 2>&1
+)
+echo   [OK] ÒÑÍ£Ö¹ºó¶Ë / Ç°¶Ë / MySQL / ËíµÀ
+ping -n 4 127.0.0.1 >nul
+exit /b 0
 
-:: è‡ªåŠ¨æ‰“å¼€æµè§ˆå™¨
-timeout /t 2 /nobreak >nul
-start http://localhost:3000
+rem ==================== ¹¤¾ßº¯Êý ====================
+:port_busy
+rem ÓÃ·¨ call :port_busy ¶Ë¿Ú ¡ª¡ª Õ¼ÓÃ·µ»Ø 0£¬¿ÕÏÐ·µ»Ø 1
+netstat -ano -p TCP | findstr /R /C:":%1 .*LISTENING" >nul 2>&1
+exit /b %errorlevel%
 
-pause
+:wait_port
+rem ÓÃ·¨ call :wait_port ¶Ë¿Ú ÃëÊý
+set /a _w=0
+:wait_port_loop
+call :port_busy %1
+if not errorlevel 1 exit /b 0
+ping -n 2 127.0.0.1 >nul
+set /a _w+=1
+if !_w! LSS %2 goto wait_port_loop
+exit /b 1
+
+:wait_http
+rem ÓÃ·¨ call :wait_http URL ÃëÊý
+set /a _h=0
+:wait_http_loop
+curl -s -o nul --max-time 3 %1 && exit /b 0
+ping -n 3 127.0.0.1 >nul
+set /a _h+=2
+if !_h! LSS %2 goto wait_http_loop
+exit /b 1
+
+:kill_port
+rem ÓÃ·¨ call :kill_port ¶Ë¿Ú ½ø³ÌÃû ¡ª¡ª ½öµ±Õ¼ÓÃÕßÊÇÖ¸¶¨½ø³Ì²ÅÉ±£¬±ÜÃâÎóÉË
+for /f "tokens=5" %%p in ('netstat -ano -p TCP ^| findstr /R /C:":%1 .*LISTENING"') do (
+    tasklist /FI "PID eq %%p" /FO CSV /NH 2>nul | findstr /I "%2" >nul && (
+        echo        Í£Ö¹ %2 (PID %%p, ¶Ë¿Ú %1)
+        taskkill /F /PID %%p >nul 2>&1
+    )
+)
+exit /b 0

@@ -1033,7 +1033,7 @@ class ApiClient {
     return true;
   }
 
-  async assignExamPaper(paperId: number, data: { class_id: number; due_at?: string; title?: string; allow_late?: boolean }) {
+  async assignExamPaper(paperId: number, data: { class_id: number; due_at?: string; title?: string; allow_late?: boolean; duration_minutes?: number }) {
     return this.request(`/exam/papers/${paperId}/assign`, { method: 'POST', body: data });
   }
 
