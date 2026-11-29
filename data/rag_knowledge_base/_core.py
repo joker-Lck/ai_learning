@@ -393,7 +393,7 @@ class RAGKnowledgeBase:
                     'id': row['id'],
                     'title': row['title'],
                     'subject': row['subject'],
-                    'content_text': raw_text[:6000],
+                    'content_text': raw_text[:60000],
                     'similarity': score_map[did],
                     'probability': score_map[did],
                     'document_data': doc_data,
@@ -468,7 +468,7 @@ class RAGKnowledgeBase:
                     doc_titles.append(doc['title'])
                     doc_subjects.append(doc['subject'])
                     raw_text = doc_data.get('content', {}).get('raw_text', '')
-                    doc_texts.append(raw_text[:6000])
+                    doc_texts.append(raw_text[:60000])
                     doc_datas.append(doc_data)
                     embeddings_list.append(doc_embedding)
 
@@ -659,7 +659,7 @@ class RAGKnowledgeBase:
                     "id": row["id"],
                     "title": row["title"],
                     "subject": row["subject"],
-                    "content_text": raw_text[:6000],
+                    "content_text": raw_text[:60000],
                     "similarity": h["score"],
                     "probability": h["probability"],
                     "document_data": doc_data,

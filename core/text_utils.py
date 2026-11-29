@@ -138,17 +138,77 @@ def extract_bound_values(text: str) -> list[tuple[str, str]]:
 
 
 def normalize_formula(s: str) -> str:
-    """公式归一化：去 LaTeX 记号/统一运算符与括号/去空白、编号与末尾句读"""
+    """公式归一化：去 LaTeX 记号/统一运算符与括号/去空白、编号与末尾句读。
+
+    必须先把 LaTeX 命令转成规范 ASCII 名再删反斜杠，否则
+    ``\\frac{1}{\\sqrt{2\\pi}\\sigma}`` 会被拍成 ``frac1sqrt2pisigmae``，
+    与教材/答案中同一公式的纯文本写法永远判不等价。
+    """
     t = (s or "").strip().rstrip("。．.；;！!？?")
     t = t.replace("（", "(").replace("）", ")")
     t = t.replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-")
-    # LaTeX 收敛：\tag{...} 编号剥离；\frac2{10} / \frac{2}{10} → 2/10；\times → *；去 \left\right $ _{}
     t = re.sub(r"\\tag\{[^}]*\}", "", t)
-    t = re.sub(r"\\d?frac\s*\{?\s*([-\d]+)\s*\}?\s*\{\s*([-\d]+)\s*\}", r"\1/\2", t)
-    t = re.sub(r"\\d?frac\s*([-\d])\s*([-\d])", r"\1/\2", t)
-    t = t.replace("\\times", "*").replace("\\cdot", "*").replace("\\div", "/")
+
+    # 希腊字母与常见函数名 → ASCII
+    for tex, name in (
+        ("alpha", "alpha"), ("beta", "beta"), ("gamma", "gamma"), ("delta", "delta"),
+        ("epsilon", "eps"), ("zeta", "zeta"), ("eta", "eta"), ("theta", "theta"),
+        ("iota", "iota"), ("kappa", "kappa"), ("lambda", "lambda"), ("mu", "mu"),
+        ("nu", "nu"), ("xi", "xi"), ("pi", "pi"), ("rho", "rho"), ("sigma", "sigma"),
+        ("tau", "tau"), ("phi", "phi"), ("chi", "chi"), ("psi", "psi"), ("omega", "omega"),
+        ("Gamma", "Gamma"), ("Delta", "Delta"), ("Theta", "Theta"), ("Lambda", "Lambda"),
+        ("Xi", "Xi"), ("Pi", "Pi"), ("Sigma", "Sigma"), ("Phi", "Phi"),
+        ("Psi", "Psi"), ("Omega", "Omega"),
+    ):
+        t = t.replace("\\" + tex, name)
+    t = t.replace("\\cdot", "*").replace("\\times", "*").replace("\\div", "/")
+    t = t.replace("\\exp", "exp").replace("\\ln", "ln").replace("\\log", "log")
+
+    # \sqrt{X} → sqrt(X)（含嵌套花括号）
+    def _brace_group(src: str, start: int) -> tuple[str, int]:
+        depth, j = 0, start
+        while j < len(src):
+            if src[j] == "{":
+                depth += 1
+            elif src[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    return src[start + 1:j], j + 1
+            j += 1
+        return src[start + 1:], len(src)
+
+    def _expand(cmd: str, fmt) -> str:
+        nonlocal t
+        while cmd in t:
+            i = t.index(cmd)
+            j = i + len(cmd)
+            if j < len(t) and t[j] == "{":
+                body, j2 = _brace_group(t, j)
+                t = t[:i] + fmt(body) + t[j2:]
+            else:
+                t = t[:i] + fmt("") + t[j:]
+
+    # \frac{A}{B} → (A)/(B)；e^{X} → exp(X)；\sqrt{X} → sqrt(X)
+    while "\\frac" in t:
+        i = t.index("\\frac")
+        j = i + len("\\frac")
+        while j < len(t) and t[j] in " \t":
+            j += 1
+        num, j2 = _brace_group(t, j) if j < len(t) and t[j] == "{" else ("", j + 1)
+        j = j2
+        while j < len(t) and t[j] in " \t":
+            j += 1
+        den, j3 = _brace_group(t, j) if j < len(t) and t[j] == "{" else ("", j + 1)
+        t = t[:i] + "(" + num + ")/(" + den + ")" + t[j3:]
+    _expand("\\sqrt", lambda b: "sqrt(" + b + ")")
+    t = re.sub(r"e\^\{([^}]*)\}", r"exp(\1)", t)
+    t = re.sub(r"e\^([-\w()/]+)", r"exp(\1)", t)
+
     t = t.replace("\\left", "").replace("\\right", "").replace("\\", "")
     t = t.replace("$", "").replace("{", "").replace("}", "")
+    # 隐式乘法：数学里 2pi 与 2*pi、sqrt(2pi)*sigma 与 sqrt(2pi)sigma 同义
+    t = re.sub(r"(?<=[0-9A-Za-z)])\*(?=[A-Za-z(])", "", t)
+    t = re.sub(r"\(([A-Za-z0-9]+)\)", r"\1", t)
     t = re.sub(r"\s+", "", t)
     return t
 

@@ -51,7 +51,8 @@ INTENT_TOKENS = {
     "definition": 800,
     "code": 1500,
     "comparison": 1200,
-    "explanation": 1500,
+    # 解释类要输出含 Markdown 详细解答的 JSON（5 个字段），1500 必然截断
+    "explanation": 3200,
     "example": 1000,
     "practice": 1200,
 }

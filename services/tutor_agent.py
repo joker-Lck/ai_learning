@@ -13,6 +13,36 @@ from core.logger import debug, error, info, warning
 from services.qa_service import qa_service
 
 
+def _repair_latex_escapes(obj):
+    """还原 JSON 转义吃掉的 LaTeX 反斜杠。
+
+    模型在 JSON 字符串里写 "\\frac" 时，JSON 解码会把 \\f 解释成换页符，
+    于是公式变成 "rac{...}"，与教材原文永远对不上，忠实度核查必然判无据。
+    换页/退格/响铃/垂直制表在 Markdown 正文里不会合法出现，可安全还原；
+    \\n \\t \\r 是合法排版字符，只在紧邻 LaTeX 命令片段时才还原。
+    """
+    import re
+
+    if isinstance(obj, dict):
+        return {k: _repair_latex_escapes(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_repair_latex_escapes(v) for v in obj]
+    if not isinstance(obj, str) or not obj:
+        return obj
+
+    t = obj
+    # 这些控制字符在正文里不合法，必然是 LaTeX 命令被转义的残留
+    t = t.replace("\x0c", "\\f")   # \frac \forall
+    t = t.replace("\x08", "\\b")   # \beta \bar \binom
+    t = t.replace("\x07", "\\a")   # \alpha
+    t = t.replace("\x0b", "\\v")   # \varepsilon \vec \vdots
+    # \times \theta \tau \to 等：仅在紧跟命令词时还原，避免误伤真制表符
+    t = re.sub(r"(?<=[A-Za-z}\\])\x09(?=imes|au|heta|o(?![A-Za-z]))", r"\\t", t)
+    # \nabla \neq \nu 等：仅在紧跟命令词时还原，避免误伤真换行
+    t = re.sub(r"(?<=[A-Za-z}\\])\x0a(?=abla|eq|u(?![A-Za-z])|ormalsize)", r"\\n", t)
+    return t
+
+
 class TutorAgent:
     """智能辅导智能体（集成记忆增强）"""
 
@@ -888,6 +918,11 @@ class TutorAgent:
 1. 给出准确、清晰的答案
 2. 分步骤解释,逻辑清晰
 3. 标注关键概念和公式
+4. 【最重要】定义、定理、公式和关键结论必须**逐字照抄**上下文中的原句，
+   用「」括起来，例如「正态分布含有两个参数 μ 及 σ>0」。
+   不要用自己的话改写、不要换同义说法 —— 一改写就无法核对出处，
+   系统会判定为无依据而不予采纳。只有上下文确实没有的内容才允许自行表述。
+5. 若上下文与问题无关或不含答案，就照实说明「知识库中未找到」，不要编造。
 
 输出JSON格式:
 {{
@@ -896,7 +931,10 @@ class TutorAgent:
     "key_concepts": ["概念1", "概念2"],
     "common_mistakes": ["常见错误1", "常见错误2"],
     "tips": ["学习建议1", "学习建议2"]
-}}"""
+}}
+
+注意：JSON 字符串里 LaTeX 的反斜杠必须写成两个（如 "\\\\frac"、"\\\\sigma"），
+否则 \\\\f、\\\\n、\\\\t 等会被当成转义字符而损坏公式。"""
 
         # 个性化 Prompt
         try:
@@ -915,8 +953,18 @@ class TutorAgent:
             max_tokens = 1500
 
         try:
-            response = qa_service.call_ai(prompt, max_tokens=max_tokens)
-            return safe_parse_json(response)
+            response = qa_service.call_ai(prompt, max_tokens=max(max_tokens, 3000))
+            parsed = safe_parse_json(response)
+            if parsed:
+                return _repair_latex_escapes(parsed)
+            # JSON 被截断/格式异常时不要直接丢答案：用原文兜住，
+            # 否则前端拿到 text_answer=null，等于什么都没回答
+            raw = (response or "").strip()
+            if raw:
+                warning("文字解答 JSON 解析失败，改用原文作为答案")
+                return {"summary": raw[:300], "detailed_explanation": raw, "key_concepts": [],
+                        "common_mistakes": [], "tips": []}
+            return None
         except Exception as e:
             error(f"生成文字解答失败: {e!s}")
             return None

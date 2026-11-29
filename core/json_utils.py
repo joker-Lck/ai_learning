@@ -30,6 +30,10 @@ def safe_parse_json(text: str) -> Any | None:
         return None
 
     text = text.strip()
+    # JSON 字符串内不允许裸换行/制表符，而 LLM 输出 Markdown 时常常直接
+    # 写真换行，导致解析失败、答案被丢弃。只转义字符串内部的裸控制字符，
+    # 不影响 JSON 结构本身的排版换行。
+    text = _escape_raw_controls_in_strings(text)
 
     # 快速路径：如果文本以 { 或 [ 开头，直接尝试解析
     if text and text[0] in ('{', '['):
@@ -67,6 +71,31 @@ def safe_parse_json(text: str) -> Any | None:
             return result
 
     return None
+
+
+def _escape_raw_controls_in_strings(s: str) -> str:
+    """把 JSON 字符串字面量内部的裸控制字符转成合法转义序列。"""
+    out = []
+    in_str = False
+    esc = False
+    for ch in s:
+        if esc:
+            out.append(ch)
+            esc = False
+            continue
+        if ch == "\\":
+            out.append(ch)
+            esc = True
+            continue
+        if ch == '"':
+            in_str = not in_str
+            out.append(ch)
+            continue
+        if in_str and ch in "\n\r\t\x0c\x08":
+            out.append("\\" + {"\n": "n", "\r": "r", "\t": "t", "\x0c": "f", "\x08": "b"}[ch])
+            continue
+        out.append(ch)
+    return "".join(out)
 
 
 def _try_loads(text: str) -> Any | None:

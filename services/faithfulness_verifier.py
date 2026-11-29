@@ -111,7 +111,8 @@ SOURCE_AUTHORITY = {
 # 公式样式：含运算符/等号的数学片段（含 LaTeX；RHS 至数学跨度全长，遇 $ 截止）
 _FORMULA_RE = re.compile(
     r"[A-Za-zP\\$][A-Za-z0-9()\\[\]|,_\u03b1-\u03c9\u0391-\u03a9$]{0,16}\s*[=＝]\s*"
-    r"[^，。；\n$]{2,80}"
+    # 右侧不允许出现中文：否则「x=mu 处取得最大值」整句会被当成公式
+    r"[^，。；\n$\u4e00-\u9fff]{2,80}"
 )
 
 
@@ -158,6 +159,21 @@ class FaithfulnessVerifier:
         claims = self.verify_claims(answer, evidence)
         contradictions = self.detect_contradictions(evidence)
         contradictions = self.resolve_conflicts(contradictions, evidence)
+        # 只保留答案中确实断言过的数值冲突。
+        # 知识库内部不同习题的题号/数据差异（如 4.1 与 4.10、100 与 171）
+        # 与答案无关，不应给答案扣分，否则教材一含习题就永远判「部分有依据」。
+        if contradictions:
+            ans_nums = set(self._extract_numbers(answer or "")) | set(
+                re.findall(r"\d[\d.]*", answer or "")
+            )
+            ans_text = answer or ""
+            contradictions = [
+                c for c in contradictions
+                # 数值和关键词都得是答案谈过的东西，否则只是知识库里
+                # 不同习题各自的数据（如「已知全体考生」里的 75 与 95）
+                if any(str(n) in ans_nums for n in c.get("numbers", []))
+                and (c.get("keyword") or "") in ans_text
+            ]
         suspicious = self.detect_suspicious_evidence(evidence)
         self.check_reliance(claims, evidence)
 
@@ -238,6 +254,20 @@ class FaithfulnessVerifier:
                     best_score = score_all
                     if not best_ev:
                         best_ev = ev_all[:200]
+
+            # 逐字引文直接判为有支撑：提示词要求定义/定理/公式照抄原文并加「」，
+            # 这类句子本身就是证据，不应再按词面相似度打分。
+            quote = re.sub(r"^[「『\"]+|[」』\"，。；]+$", "", sent)
+            if quote and len(quote) >= 8 and quote in ev_all:
+                claims.append(ClaimCheck(
+                    sentence=sent,
+                    status="supported",
+                    support_score=1.0,
+                    best_evidence_idx=best_idx,
+                    missing_numbers=[],
+                    reason="verbatim_quote",
+                ))
+                continue
 
             missing = self._missing_numbers(sent, best_ev, ev_all) if best_ev \
                 else self._extract_numbers(sent)
@@ -397,9 +427,38 @@ class FaithfulnessVerifier:
     # ── 工具 ───────────────────────────────────────────────
     @staticmethod
     def _split_claims(answer: str) -> list[str]:
-        """断言切分：按句读+换行，保留完整句"""
-        parts = re.split(r"(?<=[。！？!?；;])\s*|\n+", answer)
-        return [p.strip() for p in parts if p and p.strip()]
+        """断言切分：按句读+换行，剔除标题/代码块/图表等非论断片段。
+
+        原实现把 Markdown 标题、Mermaid 图表语法、公式块都当成「论断」，
+        这些片段天然无法被教材原文支撑，会把支撑率压到很低，
+        于是正确的答案被误判成伪忠实。
+        """
+        # 去掉代码块与行间公式
+        text = re.sub(r"```.*?```", "\n", answer or "", flags=re.S)
+        text = re.sub(r"\$\$.*?\$\$", "\n", text, flags=re.S)
+
+        out: list[str] = []
+        for line in re.split(r"\n+", text):
+            s = line.strip()
+            if not s:
+                continue
+            # 剥掉标题记号、列表符号、加粗/斜体记号
+            s = re.sub(r"^#{1,6}\s*", "", s)
+            s = re.sub(r"^[>*+\-\s]+", "", s)
+            s = re.sub(r"^\d+[.、)]\s*", "", s)
+            s = s.strip("`*_ ")
+            if len(s) < 8:
+                continue
+            # 跳过图表/表格/流程图行，以及几乎全是符号的行
+            if re.search(r"-->|<--|===|\|\s*:?-{2,}", s):
+                continue
+            if len(re.findall(r"[一-鿿A-Za-z0-9]", s)) < len(s) * 0.4:
+                continue
+            for sent in re.split(r"(?<=[。！？!?；;])\s*", s):
+                sent = sent.strip()
+                if len(sent) >= 8:
+                    out.append(sent)
+        return out
 
     @staticmethod
     def _evidence_sentences(evidence: list[dict]) -> list[tuple[str, int]]:
@@ -480,7 +539,8 @@ class FaithfulnessVerifier:
                 ev_formulas = [x.group(0) for x in _FORMULA_RE.finditer(ev_all)]
                 if not ev_formulas:
                     continue
-                if not any(formulas_equivalent(f, ef) for ef in ev_formulas):
+                # 只有「确定不等价」才算缺失；None 表示无法判定，不能据此拒答
+                if all(formulas_equivalent(f, ef) is False for ef in ev_formulas):
                     missing.append(f"公式:{f}")
         return missing
 
