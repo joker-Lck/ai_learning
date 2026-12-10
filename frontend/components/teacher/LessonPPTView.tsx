@@ -141,7 +141,7 @@ function SlidePreview({ slide, style, index, total }: {
         <div className="p-8 md:p-12">
           <h2 className="text-2xl md:text-3xl font-bold mb-2" style={{ color: isDark ? 'var(--ink)' : accent }}>{slide.title}</h2>
           <div className="h-1 w-24 mb-8 rounded-full" style={{ background: accent }} />
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <div className="rounded-2xl p-6" style={{ background: isDark ? 'rgb(var(--white-rgb) / 0.05)' : 'var(--ink-2)' }}>
               <h3 className="text-lg font-bold mb-4" style={{ color: accent }}>{slide.left_title}</h3>
               <ul className="space-y-2.5">

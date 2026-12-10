@@ -13,6 +13,7 @@ import type {
   DimensionChat, ProfileData, ProfileTab, CourseItem,
 } from './types';
 import { computeRadarData, type RadarDimension } from '@/lib/radar';
+import UserSession from '@/lib/user-session';
 import MyClassView from '@/components/teacher/MyClassView';
 import ClassAssignmentsView from '@/components/teacher/ClassAssignmentsView';
 
@@ -378,9 +379,7 @@ function SemesterSelector({ current, semesters, onChange }: { current: string; s
 
 function getAiRadarScores(): Record<string, number> | null {
   try {
-    const stored = localStorage.getItem('user_info');
-    const username = stored ? JSON.parse(stored).username : 'default';
-    const cached = localStorage.getItem(`radar_ai_scores_${username}`);
+    const cached = localStorage.getItem(UserSession.userScopedKey('radar_ai_scores'));
     if (cached) {
       const parsed = JSON.parse(cached);
       if (Date.now() - parsed.ts < 86400000) return parsed.scores;
@@ -395,14 +394,11 @@ const ProfileRadarChart = memo(function ProfileRadarChart({ profileData }: { pro
 
   // 用户切换时清除旧缓存
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('user_info');
-      const username = stored ? JSON.parse(stored).username : '';
-      if (username && username !== currentUsername) {
-        setCurrentUsername(username);
-        setAiScores(getAiRadarScores());
-      }
-    } catch {}
+    const username = UserSession.getUsername();
+    if (username && username !== currentUsername) {
+      setCurrentUsername(username);
+      setAiScores(getAiRadarScores());
+    }
   });
 
   useEffect(() => {
@@ -477,7 +473,7 @@ const ProfileRadarChart = memo(function ProfileRadarChart({ profileData }: { pro
         </ResponsiveContainer>
       </div>
       {/* 维度分数标签 */}
-      <div className="grid grid-cols-3 gap-2 mt-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-3">
         {radarData.map(d => (
           <div key={d.dimension} className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-white/[0.03]">
             <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />

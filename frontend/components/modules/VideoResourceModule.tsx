@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { Search, Play, Eye, ThumbsUp, Clock, ExternalLink, Loader2, Filter, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '@/lib/api';
+import UserSession from '@/lib/user-session';
 
 interface BilibiliVideo {
   bvid: string;
@@ -276,9 +277,7 @@ export default function VideoResourceModule() {
   // 记录视频浏览活动
   const logVideoView = (video: BilibiliVideo) => {
     try {
-      let username = 'guest';
-      try { const s = localStorage.getItem('user_info'); if (s) username = JSON.parse(s).username || 'guest'; } catch {}
-      const logsKey = `activity_logs_${username}`;
+      const logsKey = UserSession.userScopedKey('activity_logs');
       const logs = JSON.parse(localStorage.getItem(logsKey) || '[]');
       logs.unshift({
         id: `video-${Date.now()}`,

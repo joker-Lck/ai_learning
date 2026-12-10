@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores';
 import api from '@/lib/api';
+import UserSession from '@/lib/user-session';
 import { PROFILE_DIMENSIONS } from './constants';
 import type {
   ModuleType, DimensionChat, ProfileData, ResourceItem,
@@ -39,23 +40,17 @@ export function useDashboard() {
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
 
-  // 获取当前用户名用于 localStorage key
-  const getUsername = () => {
-    try {
-      const stored = localStorage.getItem('user_info');
-      if (stored) return JSON.parse(stored).username || 'default';
-    } catch {}
-    return user?.username || 'default';
-  };
+  // 获取当前用户名用于 localStorage key（统一用户模型）
+  const getUsername = () => UserSession.getUsername();
 
-  const getActivityLogsKey = () => `activity_logs_${getUsername()}`;
-  const getGeneratedResourcesKey = () => `generated_resources_${getUsername()}`;
+  const getActivityLogsKey = () => UserSession.userScopedKey('activity_logs');
+  const getGeneratedResourcesKey = () => UserSession.userScopedKey('generated_resources');
 
   // 初始化时立即从 localStorage 加载画像
   useEffect(() => {
     if (profileLoaded) return;
     const username = getUsername();
-    const localKey = `profile_${username}`;
+    const localKey = UserSession.userScopedKey('profile');
     const localData = localStorage.getItem(localKey);
     if (localData) {
       try {
@@ -73,7 +68,7 @@ export function useDashboard() {
     if (isGuest || !profileLoaded) return;
     if (activeModule === 'profile' && !profileLoading) {
       setProfileLoading(true);
-      const localKey = `profile_${getUsername()}`;
+      const localKey = UserSession.userScopedKey('profile');
       
       // 尝试从 API 加载
       api.getProfile().then((res: any) => {
@@ -465,7 +460,7 @@ export function useDashboard() {
     setResourceCurrentType('');
 
     try {
-      const token = localStorage.getItem('auth_token') || '';
+      const token = UserSession.getToken() || '';
       const params = new URLSearchParams({ subject, topic, resource_types: selectedTypes.join(','), difficulty });
       if (token) params.set('token', token);
       const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
@@ -771,7 +766,7 @@ export function useDashboard() {
     setProfileData(updatedProfile);
     
     // 保存到 localStorage
-    const localKey = `profile_${getUsername()}`;
+    const localKey = UserSession.userScopedKey('profile');
     localStorage.setItem(localKey, JSON.stringify(updatedProfile));
     
     // 尝试保存到 API

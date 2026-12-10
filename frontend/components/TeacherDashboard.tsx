@@ -5,9 +5,10 @@ import { useEffect, useState } from 'react';
 import {
   Users, BarChart3, BookOpen, Brain, Router, Lightbulb,
   ClipboardCheck, PieChart, Database, GraduationCap,
-  LogOut, Settings, FileText, CheckCheck,
+  LogOut, Settings, FileText, CheckCheck, Menu, X,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores';
+import UserSession from '@/lib/user-session';
 import { FullBackground } from '@/components/shared/BackgroundEffects';
 import ThemeToggle from '@/components/shared/ThemeToggle';
 import StudentMonitorView from '@/components/teacher/StudentMonitorView';
@@ -58,6 +59,7 @@ export default function TeacherDashboard() {
   const { user, logout } = useAuthStore();
   const [activeView, setActiveView] = useState<TeacherView>('overview');
   const [currentTime, setCurrentTime] = useState('');
+  const [navOpen, setNavOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -66,6 +68,12 @@ export default function TeacherDashboard() {
     setCurrentTime(new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
     return () => clearInterval(timer);
   }, []);
+
+  // 切换视图后收起移动端抽屉
+  const selectView = (view: TeacherView) => {
+    setActiveView(view);
+    setNavOpen(false);
+  };
 
   const handleLogout = () => {
     logout();
@@ -78,105 +86,139 @@ export default function TeacherDashboard() {
     return acc;
   }, {});
 
+  const navContent = (
+    <>
+      {/* Logo */}
+      <div className="p-5 border-b border-white/[0.06]">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-purple-500/15 flex items-center justify-center">
+            <GraduationCap className="w-5 h-5 text-purple-400" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white leading-tight">启智 · 教师端</p>
+            <p className="text-[10px] text-white/25 tracking-wider">TEACHER CONSOLE</p>
+          </div>
+          <button
+            type="button"
+            className="lg:hidden ml-auto p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06]"
+            onClick={() => setNavOpen(false)}
+            aria-label="关闭菜单"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* 导航 */}
+      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
+        {Object.entries(groups).map(([group, items]) => (
+          <div key={group}>
+            <p className="text-[10px] text-white/20 tracking-widest px-2 mb-2 uppercase">{group}</p>
+            <div className="space-y-0.5">
+              {items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.view;
+                return (
+                  <button
+                    key={item.view}
+                    onClick={() => selectView(item.view)}
+                    className={`
+                      w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-all
+                      ${isActive
+                        ? 'bg-white/[0.07] text-white'
+                        : 'text-white/40 hover:text-white/70 hover:bg-white/[0.03]'
+                      }
+                    `}
+                  >
+                    <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? item.color : ''}`} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{item.label}</p>
+                      <p className="text-[10px] text-white/25 truncate">{item.desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* 底部用户 */}
+      <div className="p-4 border-t border-white/[0.06]">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
+            <span className="text-xs text-purple-300 font-medium">
+              {UserSession.getAvatarLetter('T')}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-white/70 truncate">{UserSession.getDisplayName('老师')}</p>
+            <p className="text-[10px] text-white/25">{UserSession.roleLabel(user?.role)}</p>
+          </div>
+          <a
+            href="/settings/models"
+            className="p-1.5 rounded-lg text-white/25 hover:text-amber-400 hover:bg-amber-400/10 transition-colors"
+            title="设置"
+          >
+            <Settings className="w-4 h-4" />
+          </a>
+          <button
+            onClick={handleLogout}
+            className="p-1.5 rounded-lg text-white/25 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+            title="退出登录"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div className="min-h-screen flex" style={{ background: 'var(--bg)' }}>
       <FullBackground />
 
-      {/* ── 侧边导航 ── */}
-      <aside className="relative z-10 w-60 flex-shrink-0 border-r border-white/[0.06] flex flex-col">
-        {/* Logo */}
-        <div className="p-5 border-b border-white/[0.06]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-purple-500/15 flex items-center justify-center">
-              <GraduationCap className="w-5 h-5 text-purple-400" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-white leading-tight">启智 · 教师端</p>
-              <p className="text-[10px] text-white/25 tracking-wider">TEACHER CONSOLE</p>
-            </div>
-          </div>
-        </div>
-
-        {/* 导航 */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
-          {Object.entries(groups).map(([group, items]) => (
-            <div key={group}>
-              <p className="text-[10px] text-white/20 tracking-widest px-2 mb-2 uppercase">{group}</p>
-              <div className="space-y-0.5">
-                {items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeView === item.view;
-                  return (
-                    <button
-                      key={item.view}
-                      onClick={() => setActiveView(item.view)}
-                      className={`
-                        w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-all
-                        ${isActive
-                          ? 'bg-white/[0.07] text-white'
-                          : 'text-white/40 hover:text-white/70 hover:bg-white/[0.03]'
-                        }
-                      `}
-                    >
-                      <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? item.color : ''}`} />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{item.label}</p>
-                        <p className="text-[10px] text-white/25 truncate">{item.desc}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
-
-        {/* 底部用户 */}
-        <div className="p-4 border-t border-white/[0.06]">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
-              <span className="text-xs text-purple-300 font-medium">
-                {(user?.username || 'T').charAt(0).toUpperCase()}
-              </span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-white/70 truncate">{user?.username || '老师'}</p>
-              <p className="text-[10px] text-white/25">教师</p>
-            </div>
-            <a
-              href="/settings/models"
-              className="p-1.5 rounded-lg text-white/25 hover:text-amber-400 hover:bg-amber-400/10 transition-colors"
-              title="设置"
-            >
-              <Settings className="w-4 h-4" />
-            </a>
-            <button
-              onClick={handleLogout}
-              className="p-1.5 rounded-lg text-white/25 hover:text-red-400 hover:bg-red-400/10 transition-colors"
-              title="退出登录"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+      {/* ── 桌面侧边导航 ── */}
+      <aside className="hidden lg:flex relative z-10 w-60 flex-shrink-0 border-r border-white/[0.06] flex-col">
+        {navContent}
       </aside>
+
+      {/* ── 移动端抽屉 ── */}
+      {navOpen && (
+        <div className="lg:hidden">
+          <div className="mobile-drawer-backdrop" onClick={() => setNavOpen(false)} />
+          <aside className="mobile-drawer is-open border-r border-white/[0.06] flex flex-col" style={{ background: 'var(--panel)' }}>
+            {navContent}
+          </aside>
+        </div>
+      )}
 
       {/* ── 主内容区 ── */}
       <main className="relative z-10 flex-1 overflow-y-auto">
         {/* 顶栏 */}
-        <header className="sticky top-0 z-20 px-8 py-5 border-b border-[var(--line)] bg-[var(--bg)]/80 backdrop-blur-xl">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="tech-kicker mb-1.5">TEACHER CONSOLE</div>
-              <h1 className="text-xl font-bold text-white">
-                {NAV_ITEMS.find(i => i.view === activeView)?.label || '教学概览'}
-              </h1>
-              <p className="text-xs text-white/30 mt-1">
-                {NAV_ITEMS.find(i => i.view === activeView)?.desc || '欢迎回来，老师'}
-              </p>
+        <header className="sticky top-0 z-20 px-4 sm:px-8 py-4 sm:py-5 border-b border-[var(--line)] bg-[var(--bg)]/80 backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                className="lg:hidden shrink-0 p-2 rounded-lg border border-white/[0.08] text-white/70 hover:text-white hover:bg-white/[0.05]"
+                onClick={() => setNavOpen(true)}
+                aria-label="打开菜单"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="min-w-0">
+                <div className="tech-kicker mb-1.5 hidden sm:block">TEACHER CONSOLE</div>
+                <h1 className="text-lg sm:text-xl font-bold text-white truncate">
+                  {NAV_ITEMS.find(i => i.view === activeView)?.label || '教学概览'}
+                </h1>
+                <p className="text-xs text-white/30 mt-1 truncate">
+                  {NAV_ITEMS.find(i => i.view === activeView)?.desc || '欢迎回来，老师'}
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="text-right">
+            <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+              <div className="text-right hidden sm:block">
                 <p className="text-sm text-white/50 font-mono">{currentTime}</p>
                 <p className="text-[10px] text-white/25 mt-0.5 tracking-[0.16em]">教学管理平台</p>
               </div>
@@ -186,7 +228,7 @@ export default function TeacherDashboard() {
         </header>
 
         {/* 视图内容 */}
-        <div className="p-8">
+        <div className="p-4 sm:p-8">
           <TeacherViewContent view={activeView} />
         </div>
       </main>
@@ -244,9 +286,9 @@ function OverviewPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         {cards.map(({ label, value, icon: Icon, color, bg }) => (
-          <div key={label} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-6">
+          <div key={label} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 sm:p-6">
             <div className="flex items-center gap-3">
               <div className={`w-10 h-10 rounded-lg ${bg} flex items-center justify-center`}>
                 <Icon className={`w-5 h-5 ${color}`} />
@@ -259,9 +301,9 @@ function OverviewPanel() {
           </div>
         ))}
       </div>
-      <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-8">
+      <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-5 sm:p-8">
         <p className="text-white/30 text-sm">
-          欢迎使用启智教师端。左侧选择功能模块开始教学管理。
+          欢迎使用启智教师端。选择功能模块开始教学管理。
         </p>
       </div>
     </div>

@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const isProd = process.env.NODE_ENV === 'production';
 const isDev = process.env.NODE_ENV === 'development';
+/** BUILD_TARGET=mobile 时静态导出，供 Capacitor 打包 */
+const isMobile = process.env.BUILD_TARGET === 'mobile';
 
 const nextConfig = {
   reactStrictMode: true,
@@ -8,8 +10,9 @@ const nextConfig = {
   // SWC 压缩（比 Terser 更快）
   swcMinify: true,
 
-  // Docker standalone 输出（仅生产环境）
-  ...(isProd ? { output: 'standalone' } : {}),
+  // Docker standalone 输出（仅生产环境 Web 部署；移动端静态导出时禁用）
+  ...(isProd && !isMobile ? { output: 'standalone' } : {}),
+  ...(isMobile ? { output: 'export', distDir: '.next-mobile' } : {}),
 
   // API 代理配置
   async rewrites() {
@@ -32,6 +35,7 @@ const nextConfig = {
       "default-src 'self'",
       // Next.js App Router 依赖内联 flight/引导脚本，生产环境同样需要 'unsafe-inline'
       "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+      "worker-src 'self'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       `img-src 'self' data: blob: ${backendOrigin}`,
@@ -63,6 +67,8 @@ const nextConfig = {
       { protocol: 'http', hostname: 'localhost' },
     ],
     formats: ['image/avif', 'image/webp'],
+    // 移动端静态导出不走 next/image 优化器
+    ...(isMobile ? { unoptimized: true } : {}),
   },
 
   // 压缩

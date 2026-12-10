@@ -374,7 +374,7 @@ function ClassDetail({ classData, onBack, onToast }: {
       </div>
 
       {/* 班级信息 */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <InfoBox label="学科" value={cls.subject || '-'} />
         <InfoBox label="年级" value={cls.grade_level || '-'} />
         <InfoBox label="人数上限" value={cls.max_students || '不限'} />
@@ -382,7 +382,7 @@ function ClassDetail({ classData, onBack, onToast }: {
       </div>
 
       {/* 学生名单 */}
-      <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-5">
+      <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-white/70 text-sm font-medium flex items-center gap-2">
             <Users className="w-4 h-4 text-purple-400" />
@@ -397,9 +397,9 @@ function ClassDetail({ classData, onBack, onToast }: {
             暂无学生，分享邀请码让学生加入
           </div>
         ) : (
-          <div className="space-y-1">
+          <div className="table-scroll space-y-1">
             {/* 表头 */}
-            <div className="grid grid-cols-12 px-3 py-2 text-white/30 text-xs border-b border-white/[0.05]">
+            <div className="grid grid-cols-12 min-w-[560px] px-3 py-2 text-white/30 text-xs border-b border-white/[0.05]">
               <div className="col-span-4">学生</div>
               <div className="col-span-3">邮箱</div>
               <div className="col-span-3">加入时间</div>
@@ -407,7 +407,7 @@ function ClassDetail({ classData, onBack, onToast }: {
             </div>
             {/* 行 */}
             {students.map((s: any) => (
-              <div key={s.id} className="grid grid-cols-12 px-3 py-2.5 rounded-lg hover:bg-white/[0.03] transition-colors items-center">
+              <div key={s.id} className="grid grid-cols-12 min-w-[560px] px-3 py-2.5 rounded-lg hover:bg-white/[0.03] transition-colors items-center">
                 <div className="col-span-4 flex items-center gap-2">
                   <div className="w-7 h-7 rounded-full bg-purple-500/15 flex items-center justify-center">
                     <span className="text-purple-300 text-xs">{s.username.charAt(0).toUpperCase()}</span>

@@ -19,18 +19,27 @@ env/
 # Node.js / Next.js
 frontend/node_modules/
 frontend/.next/
+frontend/.next-mobile/
 frontend/out/
 frontend/.env.local
 frontend/.env.development
 frontend/.env.production
 frontend/tsconfig.tsbuildinfo
 
-# Mobile (React Native / Expo)
+# Mobile (Capacitor)
 mobile/node_modules/
 mobile/.expo/
 mobile/web-dist/
-mobile/android/.gradle/
+mobile/www/
 mobile/.env
+mobile/.env.local
+mobile/android/.gradle/
+mobile/android/app/build/
+mobile/android/build/
+mobile/ios/App/build/
+mobile/ios/build/
+mobile/ios/Pods/
+mobile/ios/App/Pods/
 
 # IDE
 .vscode/

@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { Search, BookOpen, ExternalLink, Loader2, Filter, ChevronLeft, ChevronRight, Tag, Library, Globe } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '@/lib/api';
+import UserSession from '@/lib/user-session';
 
 interface Book {
   title: string;
@@ -240,9 +241,7 @@ export default function BookResourceModule() {
   // 记录图书浏览活动
   const logBookView = (book: Book, source: 'nlc' | 'jiumo') => {
     try {
-      let username = 'guest';
-      try { const s = localStorage.getItem('user_info'); if (s) username = JSON.parse(s).username || 'guest'; } catch {}
-      const logsKey = `activity_logs_${username}`;
+      const logsKey = UserSession.userScopedKey('activity_logs');
       const logs = JSON.parse(localStorage.getItem(logsKey) || '[]');
       const sourceLabel = source === 'nlc' ? '国家图书馆' : '鸠摩搜书';
       logs.unshift({

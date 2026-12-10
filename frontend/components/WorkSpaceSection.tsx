@@ -20,6 +20,7 @@ import { DashboardBackground } from './shared/BackgroundEffects';
 import ThemeToggle from './shared/ThemeToggle';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import api from '@/lib/api';
+import UserSession from '@/lib/user-session';
 
 interface WorkSpaceSectionProps {
   onNavigateModule: (moduleId: ModuleType, ctx?: NavigationContext) => void;
@@ -91,24 +92,17 @@ const DashboardRadarChart = memo(function DashboardRadarChart({ profile }: { pro
   const [currentUsername, setCurrentUsername] = useState('');
 
   const getRadarCacheKey = () => {
-    try {
-      const stored = localStorage.getItem('user_info');
-      const username = stored ? JSON.parse(stored).username : 'default';
-      return `radar_ai_scores_${username}`;
-    } catch { return 'radar_ai_scores_default'; }
+    return UserSession.userScopedKey('radar_ai_scores');
   };
 
   // 用户切换时清除旧缓存
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('user_info');
-      const username = stored ? JSON.parse(stored).username : '';
-      if (username && username !== currentUsername) {
-        setCurrentUsername(username);
-        setAiScores(null);
-        setAiReasoning('');
-      }
-    } catch {}
+    const username = UserSession.getUsername();
+    if (username && username !== currentUsername) {
+      setCurrentUsername(username);
+      setAiScores(null);
+      setAiReasoning('');
+    }
   });
 
   // 尝试从缓存读取 AI 评分
@@ -369,13 +363,7 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
   const [username, setUsername] = useState('同学');
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('user_info');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setUsername(parsed.username || '同学');
-      }
-    } catch {}
+    setUsername(UserSession.getDisplayName('同学'));
   }, []);
 
   const weak = profile?.weak_points?.[0];
@@ -435,12 +423,12 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
   };
 
   return (
-    <header className="flex items-start justify-between gap-8 mb-6">
+    <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-8 mb-6">
       <div className="min-w-0">
         <div className="tech-kicker mb-2">
           {`// ${new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' })} · WORKSPACE`}
         </div>
-        <h1 className="text-2xl font-bold text-[var(--ink)] mb-1.5 tracking-wide">{greeting}，{username}</h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)] mb-1.5 tracking-wide">{greeting}，{username}</h1>
         <p className="text-sm text-[var(--ink-2)] mb-4">{weak ? `上次你在「${weak}」这里停下的，继续吧？` : '准备好开始今天的学习了吗？'}</p>
         {/* 学习数据状态条 */}
         <div className="inline-flex items-stretch border border-[var(--line)] rounded-sm overflow-hidden">
@@ -449,7 +437,7 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
             { label: 'TODAY', value: fmt(sessionMinutes), unit: '' },
             { label: 'TOTAL', value: fmt(totalMinutes + sessionMinutes), unit: '' },
           ].map(({ label, value, unit }) => (
-            <div key={label} className="px-3.5 py-1.5 border-l first:border-l-0 border-[var(--line)]">
+            <div key={label} className="px-3 sm:px-3.5 py-1.5 border-l first:border-l-0 border-[var(--line)]">
               <div className="text-[9px] font-mono tracking-[0.18em] text-[var(--ink-3)] leading-none mb-1">{label}</div>
               <div className="text-sm font-mono font-semibold text-[var(--accent)] leading-none">
                 {value}<span className="text-[10px] text-[var(--ink-3)] ml-0.5">{unit}</span>
@@ -459,33 +447,32 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
         </div>
       </div>
 
-      {/* 右上角工具区 — 主题切换 + 设置 + 用户 */}
-      <div className="flex items-center gap-2.5 flex-shrink-0">
+      {/* 右上角工具区 — 主题切换 + 设置 + 用户（小屏精简） */}
+      <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 flex-wrap">
         <ThemeToggle />
         <a
           href="/settings/models"
           title="设置"
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[var(--line)] text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-sm border border-[var(--line)] text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
           style={{ background: 'var(--glass-bg)', color: 'var(--ink-2)' }}
         >
           <Settings2 className="w-3.5 h-3.5" />
-          <span>设置</span>
+          <span className="mobile-hide-sm">设置</span>
         </a>
         <div
-          className="flex items-center gap-2 px-3.5 py-2 rounded-sm border border-[var(--line)]"
+          className="flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-sm border border-[var(--line)]"
           style={{ background: 'var(--glass-bg)' }}
         >
           <User className="w-3.5 h-3.5 text-[var(--accent)]" />
-          <span className="text-xs font-mono tracking-[0.06em] text-[var(--ink-2)] max-w-[96px] truncate">{username}</span>
+          <span className="text-xs font-mono tracking-[0.06em] text-[var(--ink-2)] max-w-[72px] sm:max-w-[96px] truncate">{username}</span>
         </div>
         <button
           onClick={() => {
-            localStorage.removeItem('auth_token');
-            localStorage.removeItem('is_guest');
-            localStorage.removeItem('user_info');
+            // 统一清理会话
+            UserSession.clearSession();
             window.location.href = '/';
           }}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-sm border text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200"
+          className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-sm border text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200"
           style={{
             background: 'var(--glass-bg)',
             borderColor: 'color-mix(in srgb, var(--danger) 45%, transparent)',
@@ -493,7 +480,7 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
           }}
         >
           <LogOut className="w-3.5 h-3.5" />
-          <span>退出</span>
+          <span className="mobile-hide-sm">退出</span>
         </button>
       </div>
     </header>
@@ -513,7 +500,7 @@ function StatCards({ profile, resourceCount, onNavigateModule }: { profile: Prof
   ];
 
   return (
-    <div className="grid grid-cols-4 gap-4 mb-8">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
       {stats.map((stat, i) => {
         const Icon = stat.icon;
         return (
@@ -944,7 +931,7 @@ function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType
         <div className="flex-1 h-px" style={{ background: 'var(--line)' }} />
         <div className="tech-mono text-[10px] tracking-[0.18em] text-[var(--ink-3)]">12 ONLINE</div>
       </div>
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {quickItems.map((item, i) => {
           const Icon = item.icon;
           return (
@@ -958,27 +945,27 @@ function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType
             >
               {/* 窗口标题栏 */}
               <div
-                className="flex items-center gap-2 px-3 py-1.5 border-b border-[var(--line)]"
+                className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 border-b border-[var(--line)]"
                 style={{ background: 'var(--panel-2)' }}
               >
                 <span className="tech-mono text-[10px] tracking-[0.14em] text-[var(--accent)]">
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className="text-xs font-semibold text-[var(--ink)] tracking-wide flex-1">{item.label}</span>
+                <span className="text-xs font-semibold text-[var(--ink)] tracking-wide flex-1 truncate">{item.label}</span>
                 <span
                   className="w-1.5 h-1.5 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"
                   style={{ background: 'var(--accent)', boxShadow: 'var(--glow)' }}
                 />
               </div>
               {/* 内容 */}
-              <div className="flex items-center gap-3 px-3.5 py-3">
+              <div className="flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3.5 py-2.5 sm:py-3">
                 <div
-                  className="w-9 h-9 rounded-sm border border-[var(--line)] flex items-center justify-center flex-shrink-0 text-[var(--accent)] group-hover:border-[var(--accent)] transition-colors"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-sm border border-[var(--line)] flex items-center justify-center flex-shrink-0 text-[var(--accent)] group-hover:border-[var(--accent)] transition-colors"
                   style={{ background: 'var(--accent-soft)' }}
                 >
                   <Icon className="w-4 h-4" />
                 </div>
-                <span className="text-[11px] leading-snug text-[var(--ink-3)] group-hover:text-[var(--ink-2)] transition-colors">
+                <span className="text-[10px] sm:text-[11px] leading-snug text-[var(--ink-3)] group-hover:text-[var(--ink-2)] transition-colors">
                   {item.desc}
                 </span>
               </div>
@@ -1125,10 +1112,8 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
 
   // 新用户引导检测（仅未完成引导时弹一次；跳过/完成后不再打扰）
   useEffect(() => {
-    if (localStorage.getItem('is_guest') === 'true') return;
-    let username = 'default';
-    try { const s = localStorage.getItem('user_info'); if (s) username = JSON.parse(s).username || 'default'; } catch {}
-    const key = `onboarding_done_${username}`;
+    if (UserSession.isGuest()) return;
+    const key = UserSession.userScopedKey('onboarding_done');
     if (!localStorage.getItem(key)) {
       setShowOnboarding(true);
     }
@@ -1292,18 +1277,18 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
     <div className="flex h-screen overflow-hidden relative" style={{ background: 'var(--bg)' }}>
       <DashboardBackground />
       <main className="flex-1 overflow-y-auto h-screen relative z-10" data-workspace-scroll>
-        <div className="px-8 pt-7 pb-8 max-w-[1200px] mx-auto">
+        <div className="px-4 sm:px-8 pt-5 sm:pt-7 pb-8 max-w-[1200px] mx-auto">
           <Header profile={profile} stats={stats} />
           <QuickStartCard onNavigateModule={onNavigateModule} />
 
-          <div className="flex gap-6 mt-5" style={{ minHeight: 'calc(100vh - 340px)' }}>
-            <div className="flex-[7] min-w-0 flex flex-col gap-5">
+          <div className="flex flex-col lg:flex-row gap-5 lg:gap-6 mt-5" style={{ minHeight: 'auto' }}>
+            <div className="flex-1 lg:flex-[7] min-w-0 flex flex-col gap-5">
               <SuggestionCard recommendations={recommendations} onNavigateModule={onNavigateModule} dueNotes={dueNotes} onStartReview={() => router.push('/dashboard?module=quiz&mode=review', { scroll: false })} />
               <div className="flex-1 min-h-0">
                 <RecentGeneratedList resources={resources} onPreview={setPreviewResource} />
               </div>
             </div>
-            <div className="flex-[3] min-w-0 flex flex-col gap-5">
+            <div className="w-full lg:flex-[3] min-w-0 flex flex-col gap-5">
               <LatestAssessmentCard onNavigateModule={onNavigateModule} />
               <DashboardRadarChart profile={profile} />
             </div>
@@ -1352,17 +1337,13 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
                 })}
               </div>
               <button onClick={() => {
-                let u = 'default';
-                try { const s = localStorage.getItem('user_info'); if (s) u = JSON.parse(s).username || 'default'; } catch {}
-                localStorage.setItem(`onboarding_done_${u}`, '1');
+                localStorage.setItem(UserSession.userScopedKey('onboarding_done'), '1');
                 window.location.href = '/assessment-quiz';
               }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-500 to-violet-500 text-white font-semibold text-sm hover:from-purple-600 hover:to-violet-600 transition-all">
                 开始评估
               </button>
               <button onClick={() => {
-                let u = 'default';
-                try { const s = localStorage.getItem('user_info'); if (s) u = JSON.parse(s).username || 'default'; } catch {}
-                localStorage.setItem(`onboarding_done_${u}`, '1');
+                localStorage.setItem(UserSession.userScopedKey('onboarding_done'), '1');
                 setShowOnboarding(false);
               }} className="w-full py-2.5 rounded-xl border border-white/10 text-white/50 text-sm hover:text-white/80 hover:border-white/20 transition-all mt-2">
                 暂不评估，稍后再说

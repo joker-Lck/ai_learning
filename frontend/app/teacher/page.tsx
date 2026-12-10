@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores';
+import UserSession from '@/lib/user-session';
 import TeacherDashboard from '@/components/TeacherDashboard';
 
 export default function TeacherPage() {
@@ -10,26 +11,16 @@ export default function TeacherPage() {
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('auth_token');
+    const token = UserSession.getToken();
     if (!token) {
       window.location.href = '/';
       return;
     }
     restoreAuth();
 
-    // 从 token / localStorage 判断角色
-    let role = '';
-    try {
-      const stored = localStorage.getItem('user_info');
-      if (stored) role = JSON.parse(stored).role || '';
-    } catch {}
-    if (!role) {
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1] ?? ''));
-        role = payload.role || '';
-      } catch {}
-    }
-
+    // 统一用户模型判断角色
+    const user = UserSession.restoreSession();
+    const role = user?.role || '';
     if (role === 'teacher' || role === 'admin') {
       setReady(true);
     } else {

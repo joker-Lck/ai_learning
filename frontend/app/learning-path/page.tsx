@@ -1,5 +1,11 @@
-import { redirect } from 'next/navigation';
+﻿'use client';
+
+import { useEffect } from 'react';
 
 export default function LearningPathPage() {
-  redirect('/dashboard?module=path');
+  useEffect(() => {
+    window.location.replace('/dashboard?module=path');
+  }, []);
+  return null;
 }
+

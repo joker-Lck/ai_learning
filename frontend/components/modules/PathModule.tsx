@@ -92,7 +92,7 @@ export default memo(function PathModule({
         </div>
 
         {planType === 'exam' && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-white/50 mb-1">考试日期</label>
               <input type="date" value={examDate} onChange={e => setExamDate(e.target.value)}

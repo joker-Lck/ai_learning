@@ -3,12 +3,14 @@ import '../polyfill';
 
 import type { Metadata, Viewport } from 'next';
 import '@/styles/globals.css';
+import PwaInstall from '@/components/shared/PwaInstall';
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#000000',
+  viewportFit: 'cover',
+  themeColor: '#121214',
 };
 
 export const metadata: Metadata = {
@@ -17,7 +19,23 @@ export const metadata: Metadata = {
     template: '%s | 启智',
   },
   description: '基于多智能体协作的 AI 自适应学习引擎 — 6大智能体协同，个性化学习路径，班级学情管理',
-  icons: { icon: '/favicon.ico' },
+  applicationName: '启智 · AI 学习助手',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: '启智AI',
+  },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   keywords: ['AI教学', '个性化学习', '智能辅导', '学习资源生成', '多智能体', '班级管理', '学情分析'],
   authors: [{ name: 'AI Learning Team' }],
   openGraph: {
@@ -52,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen antialiased" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
         {children}
+        <PwaInstall />
       </body>
     </html>
   );

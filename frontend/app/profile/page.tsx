@@ -1,5 +1,11 @@
-import { redirect } from 'next/navigation';
+﻿'use client';
+
+import { useEffect } from 'react';
 
 export default function ProfilePage() {
-  redirect('/dashboard?module=profile');
+  useEffect(() => {
+    window.location.replace('/dashboard?module=profile');
+  }, []);
+  return null;
 }
+

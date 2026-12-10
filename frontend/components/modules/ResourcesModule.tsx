@@ -361,7 +361,7 @@ export default memo(function ResourcesModule({
           <h3 className="text-3xl font-bold text-white">AI 资源生成</h3>
 
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
           <div>
             <label className="block text-base font-medium text-white/60 mb-2">学科</label>
             <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)}

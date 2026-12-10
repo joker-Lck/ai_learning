@@ -1,0 +1,66 @@
+{
+  "name": "启智 · AI 学习助手",
+  "short_name": "启智AI",
+  "description": "基于多智能体协作的 AI 自适应学习引擎 — 个性化学习路径，智能辅导，班级学情管理",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "theme_color": "#121214",
+  "background_color": "#121214",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "categories": ["education", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "AI 问答",
+      "short_name": "问答",
+      "description": "多轮对话 · 知识库增强答疑",
+      "url": "/dashboard?module=tutor",
+      "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "在线做题",
+      "short_name": "做题",
+      "description": "自适应出题 · 错题重练",
+      "url": "/dashboard?module=quiz",
+      "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "班级考试",
+      "short_name": "考试",
+      "description": "加入班级 · 在线作答",
+      "url": "/exam",
+      "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }]
+    }
+  ]
+}

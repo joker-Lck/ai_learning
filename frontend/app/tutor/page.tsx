@@ -1,5 +1,11 @@
-import { redirect } from 'next/navigation';
+﻿'use client';
+
+import { useEffect } from 'react';
 
 export default function TutorPage() {
-  redirect('/dashboard?module=tutor');
+  useEffect(() => {
+    window.location.replace('/dashboard?module=tutor');
+  }, []);
+  return null;
 }
+

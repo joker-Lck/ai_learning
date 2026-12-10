@@ -85,7 +85,7 @@ def register(request: Request, req: RegisterRequest):
         if not result["success"]:
             return AuthResponse(success=False, message=result["message"], error=result["message"])
 
-        # 注册成功后自动登录，返回 token
+        # 注册成功后自动登录，返回 token（用户结构与登录一致）
         user_id = result.get("user_id", 0)
         role_value = req.role.value
         token = create_token(user_id, req.username, role_value)
@@ -93,7 +93,12 @@ def register(request: Request, req: RegisterRequest):
         return AuthResponse(
             success=True,
             message=result["message"],
-            user=UserInfo(id=user_id, username=req.username, role=role_value),
+            user=UserInfo(
+                id=user_id,
+                username=req.username,
+                role=role_value,
+                email=req.email,
+            ),
             token=token,
         )
     except Exception as e:
@@ -103,14 +108,17 @@ def register(request: Request, req: RegisterRequest):
 
 @router.get("/me", response_model=AuthResponse)
 def get_me(user: dict = Depends(require_auth)):
-    """获取当前用户信息"""
+    """获取当前用户信息（与登录/注册返回结构一致）"""
     try:
+        raw_role = user.get("role", "user")
+        role = "student" if raw_role == "user" else raw_role
         return AuthResponse(
             success=True,
             user=UserInfo(
                 id=user["id"],
                 username=user["username"],
-                role=user["role"],
+                role=role,
+                email=user.get("email"),
             ),
         )
     except Exception as e:

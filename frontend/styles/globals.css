@@ -817,3 +817,77 @@ h1, h2, h3, h4, h5, h6 {
     animation: none !important;
   }
 }
+
+/* ==================== 移动端适配 ==================== */
+
+/* 刘海屏 / 底部 Home Indicator 安全区 */
+@supports (padding: env(safe-area-inset-top)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .safe-pt {
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
+  }
+  .safe-pb {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+  .safe-bottom {
+    bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* 移动端侧边抽屉 */
+.mobile-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 60;
+  width: min(82vw, 300px);
+  transform: translateX(-105%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.mobile-drawer.is-open {
+  transform: translateX(0);
+}
+.mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* 触控友好：移动端按钮最小高度 */
+@media (max-width: 767px) {
+  button, a, [role='button'] {
+    min-height: 36px;
+  }
+  input, textarea, select {
+    font-size: 16px; /* 避免 iOS 聚焦缩放 */
+  }
+  /* 隐藏装饰性扫描线/浮动 SVG，省性能 */
+  .scanline-overlay,
+  .svg-float-1,
+  .svg-float-2,
+  .svg-float-3 {
+    display: none !important;
+  }
+  /* 表格横向滚动容器 */
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* 小屏工具条收缩：只留图标 */
+@media (max-width: 479px) {
+  .mobile-hide-sm {
+    display: none !important;
+  }
+}
+
+/* 移动端底部安全条（固定底部控件用） */
+.mobile-safe-bottom {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}

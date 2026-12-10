@@ -1,5 +1,11 @@
-import { redirect } from 'next/navigation';
+﻿'use client';
+
+import { useEffect } from 'react';
 
 export default function AssessmentPage() {
-  redirect('/dashboard?module=assessment');
+  useEffect(() => {
+    window.location.replace('/dashboard?module=assessment');
+  }, []);
+  return null;
 }
+

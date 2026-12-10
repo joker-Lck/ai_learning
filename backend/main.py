@@ -46,7 +46,11 @@ from core.logger import (
 # ── 配置 ──
 APP_VERSION = os.getenv("APP_VERSION", "9.1.0")
 DEBUG = os.getenv("DEBUG", "false").lower() == "true"
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001").split(",")
+ALLOWED_ORIGINS = os.getenv(
+    "ALLOWED_ORIGINS",
+    "http://localhost:3000,http://localhost:3001,"
+    "capacitor://localhost,https://localhost,http://localhost,https://localhost:3000",
+).split(",")
 
 # 速率限制器
 limiter = Limiter(key_func=client_rate_key, default_limits=["120/minute"])

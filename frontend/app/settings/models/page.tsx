@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import UserSession from '@/lib/user-session';
 import {
   ArrowLeft,
   Brain,
@@ -91,9 +92,9 @@ export default function ModelsSettingsPage() {
   // ── 加载账号与偏好 ──
   useEffect(() => {
     try {
-      const u = JSON.parse(localStorage.getItem('user_info') || '{}');
-      setUsername(u.username || '未登录');
-      setRole(u.role === 'teacher' ? '教师' : u.role === 'admin' ? '管理员' : '学生');
+      const u = UserSession.readUser();
+      setUsername(u ? u.displayName || u.username : '未登录');
+      setRole(UserSession.roleLabel(u?.role));
     } catch {
       setUsername('未登录');
       setRole('学生');
@@ -179,7 +180,7 @@ export default function ModelsSettingsPage() {
 
   const handleMemoryMaintenance = async () => {
     try {
-      const token = localStorage.getItem('auth_token') || '';
+      const token = UserSession.getToken() || '';
       const res = await fetch('/api/agent/memory/maintenance', {
         method: 'POST',
         headers: {

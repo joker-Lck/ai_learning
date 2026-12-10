@@ -1,0 +1,32 @@
+{
+  "name": "qizhi-ai-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "启智 AI 学习助手 — iOS / Android 应用壳（Capacitor）",
+  "scripts": {
+    "build:web": "node scripts/build-web.js",
+    "sync": "node scripts/sync-web.js && npx cap sync",
+    "build:android": "npm run build:web && npm run sync && npx cap open android",
+    "build:ios": "npm run build:web && npm run sync && npx cap open ios",
+    "open:android": "npx cap open android",
+    "open:ios": "npx cap open ios",
+    "apk:debug": "npm run build:web && npm run sync && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/keyboard": "^6.0.0",
+    "@capacitor/share": "^6.0.0",
+    "@capacitor/splash-screen": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/ios": "^6.0.0",
+    "cross-env": "^7.0.3",
+    "typescript": "^5.4.0"
+  }
+}

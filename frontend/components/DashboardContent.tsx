@@ -158,18 +158,18 @@ export default function DashboardContent() {
           >
             {/* 顶部工具条 */}
             <div
-              className="sticky top-0 z-10 flex items-center justify-between px-8 py-4 border-b"
+              className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 sm:px-8 py-3 sm:py-4 border-b"
               style={{ background: 'var(--bg)', borderColor: 'var(--line)' }}
             >
               <button
                 onClick={() => d.setActiveModule(null)}
-                className="flex items-center gap-2.5 px-4 py-2 rounded-sm border transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                className="flex items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 rounded-sm border transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
                 style={{ borderColor: 'var(--line)', color: 'var(--ink-2)' }}
               >
                 <ArrowRight className="w-4 h-4 rotate-180" />
                 <span className="text-sm font-medium tracking-wide">返回工作台</span>
               </button>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2 sm:gap-2.5">
                 <ThemeToggle />
                 <button
                   onClick={() => d.setActiveModule(null)}
@@ -182,7 +182,7 @@ export default function DashboardContent() {
               </div>
             </div>
 
-            <div className="px-8 py-8 max-w-7xl mx-auto">
+            <div className="px-4 sm:px-8 py-5 sm:py-8 max-w-7xl mx-auto">
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}

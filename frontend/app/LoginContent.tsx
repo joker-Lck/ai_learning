@@ -54,8 +54,7 @@ export default function LoginPage() {
       const token = res.token || res.access_token;
       const user = res.user;
       if (token && user) {
-        api.setToken(token);
-        localStorage.setItem('user_info', JSON.stringify(user));
+        // 统一用户信息写入（stores.login → UserSession）
         login(user, token);
         sessionStorage.removeItem('new_user_register');
         sessionStorage.removeItem('new_user_name');
@@ -94,15 +93,19 @@ export default function LoginPage() {
     try {
       const res: any = await api.register(regUsername, regPassword, regEmail || undefined, regRole);
       if (res.success) {
-        // 注册成功后自动登录
+        // 注册成功后自动登录 — 统一用户信息写入
         if (res.token) {
           localStorage.removeItem('is_guest');
           const userRole = res.user?.role || regRole;
-          localStorage.setItem('user_info', JSON.stringify({ id: res.user?.id || 0, username: regUsername, role: userRole }));
-          localStorage.setItem('auth_token', res.token);
+          login({
+            id: res.user?.id || 0,
+            username: res.user?.username || regUsername,
+            role: userRole,
+            email: res.user?.email || regEmail || undefined,
+          }, res.token);
           sessionStorage.setItem('new_user_register', '1');
           // 老师直接进老师端，学生进测评
-          if (userRole === 'teacher') {
+          if (userRole === 'teacher' || userRole === 'admin') {
             window.location.href = '/teacher';
           } else {
             window.location.href = '/assessment-quiz';
@@ -128,8 +131,6 @@ export default function LoginPage() {
     try {
       const res: any = await api.login(u, p);
       if (res.success && res.token) {
-        api.setToken(res.token);
-        localStorage.setItem('user_info', JSON.stringify(res.user));
         login(res.user, res.token);
         sessionStorage.removeItem('new_user_register');
         window.location.href = '/assessment-quiz';
@@ -169,7 +170,7 @@ export default function LoginPage() {
 
       {/* ══ 顶栏 ══ */}
       <header className="relative z-20 w-full border-b border-[var(--line)]" style={{ background: 'var(--glass-bg)', backdropFilter: 'blur(12px)' }}>
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {/* 像素风 Logo */}
             <div
@@ -209,7 +210,7 @@ export default function LoginPage() {
 
       {/* ══ 主体双栏 ══ */}
       <main className="relative z-10 flex-1 flex items-center">
-        <div className="max-w-7xl w-full mx-auto px-6 py-10 grid lg:grid-cols-[1.05fr_0.95fr] gap-12 items-center">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 grid lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-12 items-center">
 
           {/* — 左：品牌 / 终端 — */}
           <div className="hidden lg:flex flex-col gap-8">
@@ -290,7 +291,7 @@ export default function LoginPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
             >
-              <div className="tech-card p-8" style={{ boxShadow: 'var(--shadow-card)' }}>
+              <div className="tech-card p-5 sm:p-8" style={{ boxShadow: 'var(--shadow-card)' }}>
                 {/* 卡片头 */}
                 <div className="flex items-center justify-between mb-6 pb-4 border-b border-[var(--line)]">
                   <div>

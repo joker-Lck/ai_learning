@@ -1,5 +1,11 @@
-import { redirect } from 'next/navigation';
+﻿'use client';
+
+import { useEffect } from 'react';
 
 export default function ResourcesPage() {
-  redirect('/dashboard?module=resources');
+  useEffect(() => {
+    window.location.replace('/dashboard?module=resources');
+  }, []);
+  return null;
 }
+
