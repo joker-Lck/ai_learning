@@ -6,11 +6,13 @@
   "scripts": {
     "build:web": "node scripts/build-web.js",
     "sync": "node scripts/sync-web.js && npx cap sync",
+    "publish-ui": "node publish-ui.js",
+    "push-ui": "node scripts/build-web.js && node scripts/sync-web.js && node publish-ui.js",
     "build:android": "npm run build:web && npm run sync && npx cap open android",
     "build:ios": "npm run build:web && npm run sync && npx cap open ios",
     "open:android": "npx cap open android",
     "open:ios": "npx cap open ios",
-    "apk:debug": "npm run build:web && npm run sync && cd android && gradlew.bat assembleDebug"
+    "apk:debug": "npm run push-ui && cd android && gradlew.bat assembleDebug"
   },
   "dependencies": {
     "@capacitor/app": "^6.0.0",

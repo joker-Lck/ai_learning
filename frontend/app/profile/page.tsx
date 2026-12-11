@@ -1,11 +1,13 @@
 ﻿'use client';
 
 import { useEffect } from 'react';
+import { appNavigate, appReplace } from '@/lib/app-nav';
 
 export default function ProfilePage() {
   useEffect(() => {
-    window.location.replace('/dashboard?module=profile');
+    appReplace('/dashboard?module=profile');
   }, []);
   return null;
 }
+
 

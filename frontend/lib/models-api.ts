@@ -1,9 +1,9 @@
-/**
+﻿/**
  * 模型插槽设置 API — 自包含 fetch 封装（不修改 frontend/lib/api.ts）
  * token 取 localStorage.getItem('auth_token')
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api';
+import { getApiBase } from './api-base';
 
 export interface ModelSlot {
   slot: string;
@@ -40,7 +40,7 @@ function authHeaders(extra?: Record<string, string>): Record<string, string> {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${getApiBase()}${path}`, {
     ...options,
     headers: { ...authHeaders(), ...(options.headers as Record<string, string> | undefined) },
   });
@@ -86,3 +86,4 @@ export async function upsertModelProvider(input: ProviderInput): Promise<{ succe
 export async function reloadModelConfig(): Promise<{ success: boolean; message?: string; data?: any }> {
   return request('/models/reload', { method: 'POST' });
 }
+

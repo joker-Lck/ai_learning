@@ -11,16 +11,18 @@ import {
   Sparkles, Target, X, GitBranch, FileCode, Code, BookOpen,
   Maximize2, Loader2, Upload, GraduationCap,
   CheckSquare, PieChart, PlayCircle, FlaskConical, Download, Cpu,
-  ClipboardList, Settings2,
+  ClipboardList, Settings2, Camera, PenLine,
 } from 'lucide-react';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts';
 import type { ModuleType, NavigationContext } from './modules/types';
 import { computeRadarData } from '@/lib/radar';
 import { DashboardBackground } from './shared/BackgroundEffects';
 import ThemeToggle from './shared/ThemeToggle';
+import ContinueBar from './shared/ContinueBar';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import api from '@/lib/api';
 import UserSession from '@/lib/user-session';
+import { appNavigate } from '@/lib/app-nav';
 
 interface WorkSpaceSectionProps {
   onNavigateModule: (moduleId: ModuleType, ctx?: NavigationContext) => void;
@@ -470,7 +472,7 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
           onClick={() => {
             // 统一清理会话
             UserSession.clearSession();
-            window.location.href = '/';
+            appNavigate('/');
           }}
           className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-sm border text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200"
           style={{
@@ -923,13 +925,15 @@ function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType
     { label: 'PBL 项目学习', desc: '里程碑推进 · AI 导师陪跑', icon: FlaskConical, href: '/pbl' },
     { label: '课件导出', desc: 'PPTX / 离线HTML / MP4', icon: Download, href: '/courseware-export' },
     { label: '班级考试', desc: '加入班级 · 在线作答 · 定时交卷', icon: ClipboardList, href: '/exam' },
+    { label: '随身采集', desc: '拍板书/讲义/错题 · AI 入知识库', icon: Camera, href: '/capture' },
+    { label: '手写笔记', desc: '触控手写 · 关联讲解 · 多端同步', icon: PenLine, href: '/notes' },
   ];
   return (
     <div className="mb-6">
       <div className="flex items-center gap-3 mb-3">
         <div className="tech-kicker">{'// MODULES'}</div>
         <div className="flex-1 h-px" style={{ background: 'var(--line)' }} />
-        <div className="tech-mono text-[10px] tracking-[0.18em] text-[var(--ink-3)]">12 ONLINE</div>
+        <div className="tech-mono text-[10px] tracking-[0.18em] text-[var(--ink-3)]">14 ONLINE</div>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {quickItems.map((item, i) => {
@@ -1279,6 +1283,7 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
       <main className="flex-1 overflow-y-auto h-screen relative z-10" data-workspace-scroll>
         <div className="px-4 sm:px-8 pt-5 sm:pt-7 pb-8 max-w-[1200px] mx-auto">
           <Header profile={profile} stats={stats} />
+          <ContinueBar />
           <QuickStartCard onNavigateModule={onNavigateModule} />
 
           <div className="flex flex-col lg:flex-row gap-5 lg:gap-6 mt-5" style={{ minHeight: 'auto' }}>
@@ -1338,7 +1343,7 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
               </div>
               <button onClick={() => {
                 localStorage.setItem(UserSession.userScopedKey('onboarding_done'), '1');
-                window.location.href = '/assessment-quiz';
+                appNavigate('/assessment-quiz');
               }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-500 to-violet-500 text-white font-semibold text-sm hover:from-purple-600 hover:to-violet-600 transition-all">
                 开始评估
               </button>
@@ -1356,3 +1361,5 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
     </div>
   );
 });
+
+

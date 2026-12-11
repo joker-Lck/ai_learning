@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
+import { appNavigate, appReplace } from '@/lib/app-nav';
 import { useAuthStore } from '@/stores';
 import UserSession from '@/lib/user-session';
 import TeacherDashboard from '@/components/TeacherDashboard';
@@ -13,7 +14,7 @@ export default function TeacherPage() {
   useEffect(() => {
     const token = UserSession.getToken();
     if (!token) {
-      window.location.href = '/';
+      appNavigate('/');
       return;
     }
     restoreAuth();
@@ -45,3 +46,4 @@ export default function TeacherPage() {
 
   return <TeacherDashboard />;
 }
+

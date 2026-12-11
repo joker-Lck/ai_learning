@@ -1,4 +1,4 @@
-# Python
+﻿# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -118,4 +118,9 @@ tools/shot/node_modules/
 # 生成产物（截图工具输出 / 构建日志）
 output/
 frontend/build.log
+
+
+
+# 移动端热更新产物（publish-ui 生成）
+data/mobile_app/
 

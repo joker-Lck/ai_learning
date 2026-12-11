@@ -4,6 +4,7 @@ import '../polyfill';
 import type { Metadata, Viewport } from 'next';
 import '@/styles/globals.css';
 import PwaInstall from '@/components/shared/PwaInstall';
+import OtaBoot from '@/components/shared/OtaBoot';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen antialiased" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
         {children}
         <PwaInstall />
+        <OtaBoot />
       </body>
     </html>
   );

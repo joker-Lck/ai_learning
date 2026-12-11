@@ -172,6 +172,17 @@ SCHEMA: dict[str, list[str]] = {
             KEY idx_study_plans_user (user_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         """,
+        """
+        CREATE TABLE IF NOT EXISTS learning_state (
+            user_id BIGINT PRIMARY KEY,
+            last_route VARCHAR(512),
+            last_title VARCHAR(512),
+            last_position TEXT,
+            review_list TEXT,
+            device_id VARCHAR(128),
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
     ],
     "ai_resources": [
         """
@@ -751,6 +762,43 @@ SCHEMA: dict[str, list[str]] = {
             relation_type VARCHAR(255),
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             KEY idx_entity_relations_doc (doc_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS capture_items (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            user_id BIGINT NOT NULL,
+            kind VARCHAR(32) DEFAULT 'board',
+            title VARCHAR(512),
+            subject VARCHAR(128),
+            content_text LONGTEXT,
+            ai_summary TEXT,
+            knowledge_points TEXT,
+            image_path VARCHAR(512),
+            rag_doc_id BIGINT,
+            confidence DOUBLE,
+            engine VARCHAR(64),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            KEY idx_capture_user (user_id),
+            KEY idx_capture_kind (kind)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS handwriting_notes (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            user_id BIGINT NOT NULL,
+            title VARCHAR(512),
+            note_text LONGTEXT,
+            strokes LONGTEXT,
+            image_path VARCHAR(512),
+            linked_resource_id BIGINT,
+            linked_resource_title VARCHAR(512),
+            knowledge_points TEXT,
+            rag_doc_id BIGINT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            KEY idx_notes_user (user_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         """,
     ],

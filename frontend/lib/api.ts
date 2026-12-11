@@ -3,7 +3,7 @@
  * 特性：自动重试、超时控制、统一错误处理、请求取消
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api';
+import { getApiBase } from './api-base';
 const DEFAULT_TIMEOUT = 30000; // 30s
 const MAX_RETRIES = 2;
 const RETRY_DELAY = 1000; // 1s base delay
@@ -73,7 +73,7 @@ class ApiClient {
       ...headers,
     };
 
-    const url = `${API_BASE}${endpoint}`;
+    const url = `${getApiBase()}${endpoint}`;
     const fetchBody = body ? (isFormData ? body : JSON.stringify(body)) : undefined;
 
     let lastError: Error | null = null;
@@ -307,7 +307,7 @@ class ApiClient {
 
     (async () => {
       try {
-        const response = await fetch(`${API_BASE}/stream/generate-resources-real?${qs}`, {
+        const response = await fetch(`${getApiBase()}/stream/generate-resources-real?${qs}`, {
           method: 'GET',
           headers: token ? { Authorization: `Bearer ${token}` } : {},
           signal: controller.signal,
@@ -406,7 +406,7 @@ class ApiClient {
     const timeoutId = setTimeout(() => controller.abort(), 180000);
 
     try {
-      const response = await fetch(`${API_BASE}/stream/tutor`, {
+      const response = await fetch(`${getApiBase()}/stream/tutor`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -491,7 +491,7 @@ class ApiClient {
     const timeoutId = setTimeout(() => controller.abort(), 120000);
 
     try {
-      const response = await fetch(`${API_BASE}/stream/quiz/adaptive`, {
+      const response = await fetch(`${getApiBase()}/stream/quiz/adaptive`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -553,7 +553,7 @@ class ApiClient {
     const timeoutId = setTimeout(() => controller.abort(), 120000);
 
     try {
-      const response = await fetch(`${API_BASE}/stream/plan-path`, {
+      const response = await fetch(`${getApiBase()}/stream/plan-path`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -694,7 +694,7 @@ class ApiClient {
   }
 
   getCoursewareDownloadUrl(coursewareId: number, format: string): string {
-    return `${API_BASE}/courseware/${coursewareId}/download?format=${format}`;
+    return `${getApiBase()}/courseware/${coursewareId}/download?format=${format}`;
   }
 
   async importCoursesFromFile(file: File) {
@@ -1018,7 +1018,7 @@ class ApiClient {
   async downloadExamFile(filename: string): Promise<boolean> {
     // 带 Bearer 头取 blob 触发下载（window.open 无法带认证头）
     const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
-    const res = await fetch(`${API_BASE}/exam/download/${encodeURIComponent(filename)}`, {
+    const res = await fetch(`${getApiBase()}/exam/download/${encodeURIComponent(filename)}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) return false;
@@ -1072,7 +1072,7 @@ class ApiClient {
   async getExamAnswerImageBlobUrl(answerId: number): Promise<string | null> {
     // 手写答案图片需带 Bearer 头，<img src> 无法携带，故取 blob 生成 objectURL
     const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
-    const res = await fetch(`${API_BASE}/exam/answers/${answerId}/image`, {
+    const res = await fetch(`${getApiBase()}/exam/answers/${answerId}/image`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) return null;
@@ -1116,7 +1116,118 @@ class ApiClient {
   async submitExamAssignment(assignmentId: number, data: { answers: { question_id: number; answer_text: string }[] }) {
     return this.request(`/exam/assignments/${assignmentId}/submit`, { method: 'POST', body: data, timeout: 60000 });
   }
+
+  // ==================== 随身采集 API ====================
+
+  async captureIngest(file: File, opts: { kind?: string; title?: string; subject?: string; pin_review?: boolean } = {}) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('kind', opts.kind || 'board');
+    formData.append('title', opts.title || '');
+    formData.append('subject', opts.subject || '');
+    formData.append('pin_review', opts.pin_review ? 'true' : 'false');
+    return this.upload('/capture/ingest', formData);
+  }
+
+  async captureList(limit = 20, offset = 0, kind = '') {
+    const q = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (kind) q.set('kind', kind);
+    return this.request(`/capture/list?${q.toString()}`);
+  }
+
+  async getCapture(captureId: number) {
+    return this.request(`/capture/${captureId}`);
+  }
+
+  async getCaptureImageBlobUrl(captureId: number): Promise<string | null> {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    const res = await fetch(`${getApiBase()}/capture/${captureId}/image`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return null;
+    return URL.createObjectURL(await res.blob());
+  }
+
+  async pinCaptureReview(captureId: number) {
+    return this.request(`/capture/${captureId}/review`, { method: 'POST' });
+  }
+
+  async deleteCapture(captureId: number) {
+    return this.request(`/capture/${captureId}`, { method: 'DELETE' });
+  }
+
+  // ==================== 手写笔记 API ====================
+
+  async createNote(payload: {
+    file?: File | null;
+    title?: string;
+    note_text?: string;
+    strokes?: unknown;
+    linked_resource_id?: number | null;
+    linked_resource_title?: string;
+    knowledge_points?: string[];
+    pin_review?: boolean;
+  }) {
+    const formData = new FormData();
+    if (payload.file) formData.append('file', payload.file);
+    formData.append('title', payload.title || '');
+    formData.append('note_text', payload.note_text || '');
+    formData.append('strokes', JSON.stringify(payload.strokes ?? []));
+    formData.append('linked_resource_id', payload.linked_resource_id != null ? String(payload.linked_resource_id) : '');
+    formData.append('linked_resource_title', payload.linked_resource_title || '');
+    formData.append('knowledge_points', JSON.stringify(payload.knowledge_points ?? []));
+    formData.append('pin_review', payload.pin_review ? 'true' : 'false');
+    return this.upload('/notes', formData);
+  }
+
+  async listNotes(limit = 20, offset = 0) {
+    return this.request(`/notes/list?limit=${limit}&offset=${offset}`);
+  }
+
+  async getNote(noteId: number) {
+    return this.request(`/notes/${noteId}`);
+  }
+
+  async updateNote(noteId: number, data: Record<string, unknown>) {
+    return this.request(`/notes/${noteId}`, { method: 'PUT', body: data });
+  }
+
+  async deleteNote(noteId: number) {
+    return this.request(`/notes/${noteId}`, { method: 'DELETE' });
+  }
+
+  async pinNoteReview(noteId: number) {
+    return this.request(`/notes/${noteId}/review`, { method: 'POST' });
+  }
+
+  async getNoteImageBlobUrl(noteId: number): Promise<string | null> {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    const res = await fetch(`${getApiBase()}/notes/${noteId}/image`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return null;
+    return URL.createObjectURL(await res.blob());
+  }
+
+  // ==================== 多设备接续 API ====================
+
+  async getLearningState() {
+    return this.request('/sync/state');
+  }
+
+  async reportLearningPosition(data: { route: string; title?: string; position?: unknown; device_id?: string }) {
+    return this.request('/sync/state', { method: 'PUT', body: data });
+  }
+
+  async addReviewItem(item: { source?: string; ref_id?: number | string | null; title: string; kind?: string }) {
+    return this.request('/sync/review', { method: 'POST', body: item });
+  }
+
+  async removeReviewItem(reviewId: string) {
+    return this.request(`/sync/review/${encodeURIComponent(reviewId)}`, { method: 'DELETE' });
+  }
 }
 
 export const api = new ApiClient();
 export default api;
+

@@ -1,11 +1,13 @@
 ﻿'use client';
 
 import { useEffect } from 'react';
+import { appNavigate, appReplace } from '@/lib/app-nav';
 
 export default function LearningPathPage() {
   useEffect(() => {
-    window.location.replace('/dashboard?module=path');
+    appReplace('/dashboard?module=path');
   }, []);
   return null;
 }
+
 

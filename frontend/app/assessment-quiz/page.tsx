@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
+import { appNavigate } from '@/lib/app-nav';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '@/stores';
 import api from '@/lib/api';
@@ -49,7 +50,7 @@ export default function AssessmentQuizPage() {
       // 尝试从 localStorage 直接读取
       const stored = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
       if (!stored) {
-        window.location.href = '/';
+        appNavigate('/');
         return;
       }
     }
@@ -62,7 +63,7 @@ export default function AssessmentQuizPage() {
       const res: any = await api.getProfile();
       if (res.success && res.data?.has_profile) {
         // 已有真实画像，直接跳转到 dashboard
-        window.location.href = '/dashboard';
+        appNavigate('/dashboard');
         return;
       }
     } catch {}
@@ -111,7 +112,7 @@ export default function AssessmentQuizPage() {
   };
 
   const handleGoDashboard = () => {
-    window.location.href = '/dashboard';
+    appNavigate('/dashboard');
   };
 
   if (loading) {
@@ -290,3 +291,4 @@ export default function AssessmentQuizPage() {
     </div>
   );
 }
+

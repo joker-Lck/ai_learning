@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 
 import { useAuthStore } from '@/stores';
+import { appNavigate } from '@/lib/app-nav';
 import UserSession from '@/lib/user-session';
 import { LogIn, LogOut, Settings2, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -27,11 +28,11 @@ export default function FloatingMenu() {
 
   const handleLogout = () => {
     logout();
-    window.location.href = '/';
+    appNavigate('/');
   };
 
   const handleLogin = () => {
-    window.location.href = '/';
+    appNavigate('/');
   };
 
   return (
@@ -102,3 +103,4 @@ export default function FloatingMenu() {
     </div>
   );
 }
+

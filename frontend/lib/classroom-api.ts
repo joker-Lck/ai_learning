@@ -1,9 +1,9 @@
-/**
+﻿/**
  * 沉浸式互动课堂 API 客户端 — 自包含 fetch 封装（不动 lib/api.ts 单例）
  * SSE 用 fetch + ReadableStream 解析（同 api.generateResourcesStream 模式）
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api';
+import { getApiBase } from './api-base';
 
 export type SceneType = 'slide' | 'discussion' | 'quiz' | 'whiteboard' | 'interactive' | 'roundtable';
 
@@ -129,7 +129,7 @@ async function request<T>(endpoint: string, options: { method?: string; body?: u
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const res = await fetch(`${API_BASE}${endpoint}`, {
+    const res = await fetch(`${getApiBase()}${endpoint}`, {
       method,
       headers: authHeaders(),
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -189,14 +189,14 @@ export const classroomApi = {
 
   /** 教师旁白音频 URL（需带 token 的场景用 fetchAudio） */
   audioUrl(id: number, sceneIdx: number) {
-    return `${API_BASE}/classroom/sessions/${id}/scenes/${sceneIdx}/audio`;
+    return `${getApiBase()}/classroom/sessions/${id}/scenes/${sceneIdx}/audio`;
   },
 
   /** 取旁白音频 Blob，失败返回 null（静音降级） */
   async fetchAudio(id: number, sceneIdx: number): Promise<Blob | null> {
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
-      const res = await fetch(`${API_BASE}/classroom/sessions/${id}/scenes/${sceneIdx}/audio`, {
+      const res = await fetch(`${getApiBase()}/classroom/sessions/${id}/scenes/${sceneIdx}/audio`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) return null;
@@ -217,7 +217,7 @@ export const classroomApi = {
 
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/classroom/sessions/${id}/play?from_idx=${fromIdx}`, {
+        const res = await fetch(`${getApiBase()}/classroom/sessions/${id}/play?from_idx=${fromIdx}`, {
           method: 'GET',
           headers: token ? { Authorization: `Bearer ${token}` } : {},
           signal: controller.signal,
@@ -272,3 +272,4 @@ export const classroomApi = {
 };
 
 export default classroomApi;
+

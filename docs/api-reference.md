@@ -421,6 +421,171 @@ POST /api/exam/papers/{paper_id}/assign
 **数据表**：`ai_assessments` 库 `exam_papers` / `exam_questions` / `exam_assignments` / `exam_submissions` / `exam_answers`（详见 [database.md](database.md)）。
 **相关文档**：教师操作见 [teacher-guide.md](teacher-guide.md)，教师端 API 明细见 [api-reference-teacher.md](api-reference-teacher.md)。
 
+## 随身采集接口 `/api/capture`（v9.3.0 新增）
+
+手机拍摄板书/讲义/笔记/错题 → OCR + 视觉结构化 → 写入 RAG 知识库。
+前端入口为 `<input type="file" accept="image/*" capture="environment">`（原生后置摄像头），生产 CSP 禁用 `getUserMedia`，故不走 WebRTC。
+请求/响应统一 `{ "success": bool, "message": string, "data": any }`，全部端点 **登录**（`require_auth`）。
+
+| 方法 | 端点 | 功能 | 权限 |
+|------|------|------|------|
+| POST | /ingest | 拍摄采集：识别 + 结构化 + 入知识库 | 登录 |
+| GET | /list | 我的采集列表（`?limit=&offset=&kind=`） | 登录 |
+| GET | /{id} | 采集详情（含识别正文） | 登录 |
+| GET | /{id}/image | 查看采集原图（Bearer 鉴权） | 登录 |
+| POST | /{id}/review | 把该条挂入待复习清单（多端可见） | 登录 |
+| DELETE | /{id} | 删除采集（连同知识库文档与图片） | 登录 |
+
+**采集入库请求**（multipart/form-data）
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| file | file | ✓ | jpg/png/bmp/webp，≤15MB |
+| kind | string | | board（板书）/ handout（讲义）/ notes（笔记）/ wrong_question（错题），默认 board |
+| title | string | | 标题（缺省由 AI 自动提取） |
+| subject | string | | 学科（检索时可按学科过滤） |
+| pin_review | bool | | 是否同时加入待复习清单（默认 false） |
+
+```http
+POST /api/capture/ingest
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+
+file: board.jpg
+kind: board
+subject: 高等数学
+pin_review: true
+```
+
+识别链路：手写增强预处理 → RapidOCR/PP-OCRv6 主力 → 置信度 < 0.55 切 MiMo 视觉兜底
+→ 视觉模型按固定 JSON schema 输出 `{title, summary, knowledge_points, kind, content_text}`
+→ 图片落盘 `uploads/captures/` → `rag_kb.add_document`（含向量 + 分块索引）。
+识别/结构化失败不阻断：回退 OCR 文本并生成启发式标题，`in_knowledge_base=false` 标注知识库写入状态。
+
+响应 `data`：
+
+```json
+{
+  "id": 12,
+  "kind": "board",
+  "kind_label": "板书",
+  "title": "极限的定义",
+  "subject": "高等数学",
+  "content_text": "……识别整理后的正文……",
+  "ai_summary": "两三句话的内容摘要",
+  "knowledge_points": ["数列极限", "ε-N 语言"],
+  "confidence": 0.87,
+  "engine": "rapidocr",
+  "image_path": "uploads/captures/cap_3_20260612….jpg",
+  "rag_doc_id": 45,
+  "in_knowledge_base": true,
+  "review_added": true,
+  "created_at": "2026-06-12 10:21:33"
+}
+```
+
+**数据表**：`ai_rag_knowledge` 库 `capture_items`；知识库文档写入 `knowledge_documents` / `knowledge_chunks`（`uploaded_by` = 当前用户）。
+**相关页面**：[用户手册 · 随身采集](用户手册.md#10-模块六随身采集移动拍摄入库)。
+
+## 手写笔记接口 `/api/notes`（v9.3.0 新增）
+
+触控手写笔迹存档 + 可选 OCR 文本 + 关联讲解内容 + 入知识库。
+笔迹为归一化坐标（0-100）的点阵 JSON，可回放/再编辑；渲染图与笔迹一并存储。
+
+| 方法 | 端点 | 功能 | 权限 |
+|------|------|------|------|
+| POST | / | 新建笔记（multipart：笔迹 JSON + 可选渲染图） | 登录 |
+| GET | /list | 我的笔记列表（`?limit=&offset=`） | 登录 |
+| GET | /{id} | 笔记详情（含笔迹） | 登录 |
+| GET | /{id}/image | 查看笔记渲染图 | 登录 |
+| PUT | /{id} | 更新笔记（标题/正文/笔迹/关联资源/知识点） | 登录 |
+| POST | /{id}/review | 挂入待复习清单 | 登录 |
+| DELETE | /{id} | 删除笔记（连同知识库文档与图片） | 登录 |
+
+**新建笔记**（multipart/form-data）
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| file | file | | 渲染图 png/jpg（无文字时用于 OCR 识别） |
+| title | string | | 标题（缺省自动起名） |
+| note_text | string | | 文字说明（不填则对渲染图做手写识别） |
+| strokes | string(JSON) | | 笔迹数组 `[{"points": [[x,y],…], "color": "#ffb020", "size": 0.8}]` |
+| linked_resource_id | string | | 关联的讲解资源 ID（可选） |
+| linked_resource_title | string | | 关联资源标题（冗余展示用） |
+| knowledge_points | string(JSON) | | 知识点数组 |
+| pin_review | bool | | 同时加入待复习（默认 false） |
+
+```http
+POST /api/notes
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+
+title: 微积分基本定理推导
+note_text: 牛顿-莱布尼茨公式
+strokes: [{"points": [[10,10],[20,22],[31,18]], "color": "#ffb020", "size": 0.8}]
+linked_resource_id: 42
+knowledge_points: ["微积分"]
+```
+
+响应 `data`：`{ id, title, note_text, strokes, image_path, linked_resource_id, linked_resource_title, knowledge_points, rag_doc_id, in_knowledge_base, ocr_confidence, ocr_engine, created_at }`。
+有文本的笔记会写入 RAG 知识库（`file_type="note"`），可在知识库检索中命中。
+
+**数据表**：`ai_rag_knowledge` 库 `handwriting_notes`。
+**相关页面**：[用户手册 · 手写笔记](用户手册.md#11-模块七手写笔记与多设备接续)。
+
+## 多设备接续接口 `/api/sync`（v9.3.0 新增）
+
+「换台设备接着学」：最后学习位置 + 待复习清单跨手机/平板/电脑同步。
+待复习清单与 SM-2 错题复习（`error_notes`）互补——错题走既有的 `get_due_notes` / `update_review_result`，本接口只管自定义待复习条目。
+
+| 方法 | 端点 | 功能 | 权限 |
+|------|------|------|------|
+| GET | /state | 读取接续状态（含到期错题提醒） | 登录 |
+| PUT | /state | 上报当前学习位置 | 登录 |
+| POST | /review | 加入待复习清单 | 登录 |
+| DELETE | /review/{review_id} | 移出待复习清单 | 登录 |
+
+**上报位置**（`PUT /state`，application/json）
+
+```json
+{ "route": "/capture", "title": "随身采集", "position": { "step": 2 }, "device_id": "dev_a1b2c3" }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| route | string | ✓ | 当前路由（如 `/capture`、`/notes`、`/exam`） |
+| title | string | | 页面标题/内容标题 |
+| position | object | | 细粒度位置（步数/滚动/题号等任意 JSON） |
+| device_id | string | | 设备标识（前端自动生成，便于排查多端写入） |
+
+**读取状态**（`GET /state`）响应 `data`：
+
+```json
+{
+  "last_route": "/capture",
+  "last_title": "板书·极限的定义",
+  "last_position": { "step": 2 },
+  "review_list": [
+    { "source": "capture", "ref_id": 12, "title": "极限的定义", "kind": "board", "added_at": "2026-06-12 10:21" }
+  ],
+  "device_id": "dev_a1b2c3",
+  "updated_at": "2026-06-12 10:22:01",
+  "has_state": true,
+  "due_error_notes": [ { "id": 3, "title": "定积分换元", "next_review": "2026-06-12 09:00:00" } ]
+}
+```
+
+**待复习条目**（`POST /review`）
+
+```json
+{ "source": "capture", "ref_id": 12, "title": "极限的定义", "kind": "board" }
+```
+
+`review_id` 格式为 `{source}:{ref_id}`（如 `capture:12`、`note:5`）；同一 `review_id` 重复添加自动去重，清单上限 50 条。
+
+**数据表**：`ai_profiles` 库 `learning_state`（user_id 主键，每用户一行）。
+**前端**：`frontend/lib/sync.ts` 防抖上报（500ms）+ `userScopedKey` 本地缓存兜底；工作台 `ContinueBar` 展示「继续上次学习」与待复习角标。
+
 ## 协同学习接口 `/api/collaboration`（v8.0 新增）
 
 ### 小组管理

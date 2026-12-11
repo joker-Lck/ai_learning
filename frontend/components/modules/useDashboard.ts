@@ -3,6 +3,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores';
 import api from '@/lib/api';
 import UserSession from '@/lib/user-session';
+import { getApiBase } from '@/lib/api-base';
 import { PROFILE_DIMENSIONS } from './constants';
 import type {
   ModuleType, DimensionChat, ProfileData, ResourceItem,
@@ -463,8 +464,7 @@ export function useDashboard() {
       const token = UserSession.getToken() || '';
       const params = new URLSearchParams({ subject, topic, resource_types: selectedTypes.join(','), difficulty });
       if (token) params.set('token', token);
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
-      const sseUrl = baseUrl ? `${baseUrl}/stream/generate-resources-real?${params}` : `/api/stream/generate-resources-real?${params}`;
+      const sseUrl = `${getApiBase()}/stream/generate-resources-real?${params}`;
       const es = new EventSource(sseUrl, { withCredentials: true });
 
       es.onmessage = (ev) => {

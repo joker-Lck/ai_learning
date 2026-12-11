@@ -1,10 +1,11 @@
-'use client';
+﻿'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/stores';
 import api from '@/lib/api';
+import { appNavigate } from '@/lib/app-nav';
 import {
   GraduationCap, Eye, EyeOff, User, Lock, Mail,
   ArrowRight, Cpu, ShieldCheck, Zap,
@@ -32,6 +33,20 @@ export default function LoginPage() {
   const [regPassword, setRegPassword] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regRole, setRegRole] = useState<'student' | 'teacher'>('student');
+  // 手机 WebView 自动填充可能不触发 React onChange，用 ref 兜底取值
+  const regUsernameRef = useRef<HTMLInputElement>(null);
+  const regPasswordRef = useRef<HTMLInputElement>(null);
+  const regEmailRef = useRef<HTMLInputElement>(null);
+
+  const readRegForm = () => {
+    const u = (regUsernameRef.current?.value || regUsername || '').trim();
+    const p = regPasswordRef.current?.value || regPassword || '';
+    const m = (regEmailRef.current?.value || regEmail || '').trim();
+    setRegUsername(u);
+    setRegPassword(p);
+    setRegEmail(m);
+    return { u, p, m };
+  };
 
   useEffect(() => {
     if (sessionStorage.getItem('guest_prompt') === '1') {
@@ -63,16 +78,16 @@ export default function LoginPage() {
         // 按角色跳转
         const role = user.role;
         if (role === 'teacher' || role === 'admin') {
-          window.location.href = '/teacher';
+          appNavigate('/teacher');
           return;
         }
         // 学生：检查是否已有画像，决定跳转目标
         try {
           const profileRes: any = await api.getProfile();
           const hasProfile = profileRes?.success && profileRes?.data?.has_profile;
-          window.location.href = hasProfile ? '/dashboard' : '/assessment-quiz';
+          appNavigate(hasProfile ? '/dashboard' : '/assessment-quiz');
         } catch {
-          window.location.href = '/dashboard';
+          appNavigate('/dashboard');
         }
         return;
       } else {
@@ -86,12 +101,13 @@ export default function LoginPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regUsername || !regPassword) { setError('请填写必填项'); return; }
-    if (regUsername.length < 3) { setError('用户名至少 3 个字符'); return; }
-    if (regPassword.length < 6) { setError('密码至少 6 位'); return; }
+    const { u, p, m } = readRegForm();
+    if (!u || !p) { setError(!u ? '请填写用户名' : '请填写密码'); return; }
+    if (u.length < 3) { setError('用户名至少 3 个字符'); return; }
+    if (p.length < 6) { setError('密码至少 6 位'); return; }
     setLoading(true); setError('');
     try {
-      const res: any = await api.register(regUsername, regPassword, regEmail || undefined, regRole);
+      const res: any = await api.register(u, p, m || undefined, regRole);
       if (res.success) {
         // 注册成功后自动登录 — 统一用户信息写入
         if (res.token) {
@@ -106,9 +122,9 @@ export default function LoginPage() {
           sessionStorage.setItem('new_user_register', '1');
           // 老师直接进老师端，学生进测评
           if (userRole === 'teacher' || userRole === 'admin') {
-            window.location.href = '/teacher';
+            appNavigate('/teacher');
           } else {
-            window.location.href = '/assessment-quiz';
+            appNavigate('/assessment-quiz');
           }
         } else {
           // 兜底：手动调用登录
@@ -133,7 +149,7 @@ export default function LoginPage() {
       if (res.success && res.token) {
         login(res.user, res.token);
         sessionStorage.removeItem('new_user_register');
-        window.location.href = '/assessment-quiz';
+        appNavigate('/assessment-quiz');
         return;
       }
       setError(res.message || '自动登录失败，请手动输入密码登录');
@@ -149,7 +165,7 @@ export default function LoginPage() {
     setLoading(true);
     // 游客模式不调用后端 API，纯前端本地状态
     setGuest();
-    window.location.href = '/dashboard';
+    appNavigate('/dashboard');
   };
 
   /* 输入框样式 — 终端质感 */
@@ -473,9 +489,13 @@ export default function LoginPage() {
                         <div className="relative group">
                           <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[var(--accent)] transition-colors" />
                           <input
+                            ref={regUsernameRef}
                             type="text"
+                            name="username"
+                            autoComplete="username"
                             value={regUsername}
                             onChange={(e) => setRegUsername(e.target.value)}
+                            onInput={(e) => setRegUsername((e.target as HTMLInputElement).value)}
                             placeholder="3-20 个字符"
                             className={inputCls}
                           />
@@ -487,9 +507,13 @@ export default function LoginPage() {
                         <div className="relative group">
                           <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[var(--accent)] transition-colors" />
                           <input
+                            ref={regPasswordRef}
                             type="password"
+                            name="new-password"
+                            autoComplete="new-password"
                             value={regPassword}
                             onChange={(e) => setRegPassword(e.target.value)}
+                            onInput={(e) => setRegPassword((e.target as HTMLInputElement).value)}
                             placeholder="至少 6 位"
                             className={inputCls}
                           />
@@ -501,9 +525,13 @@ export default function LoginPage() {
                         <div className="relative group">
                           <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[var(--accent)] transition-colors" />
                           <input
+                            ref={regEmailRef}
                             type="email"
+                            name="email"
+                            autoComplete="email"
                             value={regEmail}
                             onChange={(e) => setRegEmail(e.target.value)}
+                            onInput={(e) => setRegEmail((e.target as HTMLInputElement).value)}
                             placeholder="your@email.com"
                             className={inputCls}
                           />
@@ -578,3 +606,7 @@ export default function LoginPage() {
     </div>
   );
 }
+
+
+
+

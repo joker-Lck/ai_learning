@@ -1,11 +1,13 @@
 ﻿'use client';
 
 import { useEffect } from 'react';
+import { appNavigate, appReplace } from '@/lib/app-nav';
 
 export default function TutorPage() {
   useEffect(() => {
-    window.location.replace('/dashboard?module=tutor');
+    appReplace('/dashboard?module=tutor');
   }, []);
   return null;
 }
+
 

@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 
 import { Suspense, useEffect, useState } from 'react';
+import { appNavigate, appReplace } from '@/lib/app-nav';
 import { useAuthStore } from '@/stores';
 import DashboardContent from '@/components/DashboardContent';
 
@@ -12,7 +13,7 @@ export default function DashboardPage() {
     const hasToken = !!localStorage.getItem('auth_token');
     const isGuest = localStorage.getItem('is_guest') === 'true';
     if (!hasToken && !isGuest) {
-      window.location.href = '/';
+      appNavigate('/');
       return;
     }
     restoreAuth();
@@ -29,3 +30,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

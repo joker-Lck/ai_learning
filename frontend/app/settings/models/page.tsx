@@ -7,11 +7,22 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import UserSession from '@/lib/user-session';
+import { getApiBase, setApiBase, getDefaultApiBase } from '@/lib/api-base';
+import {
+  checkUiUpdate,
+  getCurrentUiVersion,
+  isOtaEnabled,
+  isRemoteUi,
+  pullLatestUi,
+  setOtaEnabled,
+  useBundledUi as switchToBundledUi,
+} from '@/lib/ota-update';
 import {
   ArrowLeft,
   Brain,
   CheckCircle2,
   Eye,
+  Globe,
   Image as ImageIcon,
   KeyRound,
   Loader2,
@@ -78,6 +89,13 @@ export default function ModelsSettingsPage() {
   const [pwOld, setPwOld] = useState('');
   const [pwNew, setPwNew] = useState('');
   const [pwConfirm, setPwConfirm] = useState('');
+  const [apiBaseInput, setApiBaseInput] = useState('');
+  const [apiBaseSaved, setApiBaseSaved] = useState(false);
+  const [uiVersion, setUiVersion] = useState('—');
+  const [otaOn, setOtaOn] = useState(true);
+  const [remoteUi, setRemoteUi] = useState(false);
+  const [otaMsg, setOtaMsg] = useState('');
+  const defaultApiBase = getDefaultApiBase();
   const [pwSaving, setPwSaving] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [prefMode, setPrefMode] = useState<'standard' | 'deep_interactive'>('standard');
@@ -103,6 +121,15 @@ export default function ModelsSettingsPage() {
     setPrefMode(localStorage.getItem('pref_classroom_mode') === 'deep_interactive' ? 'deep_interactive' : 'standard');
     setPrefAudio(localStorage.getItem('pref_classroom_audio') !== '0');
     setPrefNarr(localStorage.getItem('pref_export_narration') !== '0');
+    setApiBaseInput(localStorage.getItem('api_base_url') || '');
+    setUiVersion(getCurrentUiVersion());
+    setOtaOn(isOtaEnabled());
+    setRemoteUi(isRemoteUi());
+    checkUiUpdate({ silent: true })
+      .then((info) => {
+        if (info?.ui_version) setUiVersion(info.ui_version);
+      })
+      .catch(() => {});
   }, []);
 
   const applyTheme = (t: 'dark' | 'light') => {
@@ -365,6 +392,108 @@ export default function ModelsSettingsPage() {
             {pwSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
             修改密码
           </button>
+        </div>
+
+        {/* ═══ 服务器地址（App 联网） ═══ */}
+        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+          <div className="flex items-center gap-2 mb-2">
+            <Globe className="w-4 h-4 text-amber-400" />
+            <div className="text-sm text-white/70 font-medium">服务器地址</div>
+          </div>
+          <p className="text-xs text-white/40 leading-relaxed mb-3">
+            手机 App 联网用：填后端 API 地址（例如 <span className="font-mono text-amber-300/80">https://api.example.com/api</span>）。
+            留空则使用安装包内置地址。修改后立即生效，无需重装。
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              value={apiBaseInput}
+              onChange={(e) => setApiBaseInput(e.target.value)}
+              placeholder={defaultApiBase}
+              className="flex-1 rounded-lg bg-white/[0.05] border border-white/[0.1] px-3 py-2.5 text-sm text-white font-mono outline-none focus:border-amber-400/50"
+            />
+            <button
+              onClick={() => {
+                setApiBase(apiBaseInput);
+                setApiBaseSaved(true);
+                showToast('ok', apiBaseInput.trim() ? '服务器地址已保存' : '已恢复默认服务器地址');
+                setTimeout(() => setApiBaseSaved(false), 2000);
+              }}
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#2A1600] text-sm font-semibold transition-colors"
+            >
+              {apiBaseSaved ? <CheckCircle2 className="w-4 h-4" /> : null}
+              {apiBaseSaved ? '已保存' : '保存'}
+            </button>
+            <button
+              onClick={() => {
+                setApiBase('');
+                setApiBaseInput('');
+                showToast('ok', '已恢复默认服务器地址');
+              }}
+              className="px-4 py-2.5 rounded-lg border border-white/[0.1] bg-white/[0.03] text-white/70 text-sm hover:text-white hover:border-white/25 transition-colors"
+            >
+              恢复默认
+            </button>
+          </div>
+          <p className="mt-2 text-[11px] text-white/30 font-mono">
+            当前：{apiBaseInput || defaultApiBase || '/api'}
+          </p>
+        </div>
+
+        {/* ═══ 界面热更新 ═══ */}
+        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+          <div className="flex items-center gap-2 mb-2">
+            <RefreshCw className="w-4 h-4 text-amber-400" />
+            <div className="text-sm text-white/70 font-medium">界面热更新</div>
+          </div>
+          <p className="text-xs text-white/40 leading-relaxed mb-3">
+            开启后，发布新界面会自动同步到 App，<span className="text-amber-300/80">无需重新安装</span>。
+            服务端发布命令：<span className="font-mono">node mobile/publish-ui.js</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08]">
+              <span className="text-white/45 text-xs mr-2">界面版本</span>
+              <span className="text-white font-mono">{uiVersion}</span>
+            </div>
+            <div className="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08]">
+              <span className="text-white/45 text-xs mr-2">当前来源</span>
+              <span className={remoteUi ? 'text-amber-300 font-medium' : 'text-white/70 font-medium'}>
+                {remoteUi ? '线上（可热更）' : '安装包内置'}
+              </span>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              onClick={async () => {
+                setOtaMsg('正在检查更新…');
+                const r = await pullLatestUi();
+                setOtaMsg(r.message);
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#2A1600] text-sm font-semibold transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              立即同步最新界面
+            </button>
+            <button
+              onClick={() => {
+                const next = !otaOn;
+                setOtaOn(next);
+                setOtaEnabled(next);
+                showToast('ok', next ? '已开启界面自动更新' : '已关闭界面自动更新');
+              }}
+              className="px-4 py-2 rounded-lg border border-white/[0.1] bg-white/[0.03] text-white/70 text-sm hover:text-white hover:border-white/25 transition-colors"
+            >
+              {otaOn ? '关闭自动更新' : '开启自动更新'}
+            </button>
+            {remoteUi && (
+              <button
+                onClick={() => switchToBundledUi()}
+                className="px-4 py-2 rounded-lg border border-white/[0.1] bg-white/[0.03] text-white/70 text-sm hover:text-white hover:border-white/25 transition-colors"
+              >
+                使用内置界面
+              </button>
+            )}
+          </div>
+          {otaMsg && <p className="mt-2 text-xs text-amber-200/80">{otaMsg}</p>}
         </div>
 
         {/* ═══ 外观 ═══ */}

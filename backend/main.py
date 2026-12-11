@@ -19,15 +19,18 @@ from slowapi.errors import RateLimitExceeded
 
 from backend.api.agent import router as agent_router
 from backend.api.auth import router as auth_router
+from backend.api.capture import router as capture_router
 from backend.api.classroom import router as classroom_router
 from backend.api.collaboration import router as collaboration_router
 from backend.api.courseware_export import router as courseware_export_router
 from backend.api.exam import router as exam_router
+from backend.api.notes import router as notes_router
 from backend.api.lesson import router as lesson_router
 from backend.api.model_slots import router as model_slots_router
 from backend.api.pbl import router as pbl_router
 from backend.api.stream import router as stream_router
 from backend.api.student_class import router as student_class_router
+from backend.api.sync import router as sync_router
 from backend.api.teacher import router as teacher_router
 from backend.dependencies import client_rate_key
 from backend.exceptions import (
@@ -49,7 +52,8 @@ DEBUG = os.getenv("DEBUG", "false").lower() == "true"
 ALLOWED_ORIGINS = os.getenv(
     "ALLOWED_ORIGINS",
     "http://localhost:3000,http://localhost:3001,"
-    "capacitor://localhost,https://localhost,http://localhost,https://localhost:3000",
+    "capacitor://localhost,https://localhost,http://localhost,"
+    "https://aijiaoxue.serveousercontent.com,https://aijiaoxue.localhost.run",
 ).split(",")
 
 # 速率限制器
@@ -163,6 +167,8 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    # 移动端 WebView（capacitor:// / https://localhost）与隧道域名
+    allow_origin_regex=r"https://.*\.(serveousercontent\.com|localhost\.run|ngrok\.app|trycloudflare\.com)$|^https?://localhost(:\d+)?$|^capacitor://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -269,11 +275,49 @@ app.include_router(model_slots_router, prefix="/api", tags=["模型插槽"])
 app.include_router(pbl_router, prefix="/api", tags=["PBL项目式学习"])
 app.include_router(classroom_router, prefix="/api", tags=["沉浸式课堂"])
 app.include_router(courseware_export_router, prefix="/api", tags=["课件导出"])
+app.include_router(capture_router, prefix="/api/capture", tags=["随身采集"])
+app.include_router(notes_router, prefix="/api/notes", tags=["手写笔记"])
+app.include_router(sync_router, prefix="/api/sync", tags=["多设备接续"])
 
 # 静态文件
 exports_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "exports")
 os.makedirs(exports_dir, exist_ok=True)
 app.mount("/exports", StaticFiles(directory=exports_dir), name="exports")
+
+# 移动端 App 界面包（热更新：发布后手机端立即加载新界面，无需重装 APK）
+mobile_app_dir = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "mobile_app"
+)
+os.makedirs(mobile_app_dir, exist_ok=True)
+app.mount("/app", StaticFiles(directory=mobile_app_dir, html=True), name="mobile_app")
+
+
+@app.get("/api/app/version", tags=["系统"])
+async def app_ui_version():
+    """移动端界面版本（App 启动时拉取，用于热更新检测）"""
+    import json
+    from datetime import datetime, timezone
+
+    meta_path = os.path.join(mobile_app_dir, "version.json")
+    if os.path.isfile(meta_path):
+        try:
+            with open(meta_path, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+        except Exception:
+            meta = {}
+    else:
+        meta = {}
+    return {
+        "success": True,
+        "data": {
+            "ui_version": meta.get("ui_version") or meta.get("version") or "0.0.0",
+            "published_at": meta.get("published_at") or "",
+            "app_version": APP_VERSION,
+            "bundle_url": "/app/",
+            "changelog": meta.get("changelog") or "",
+        },
+        "server_time": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 # ── 健康检查 ──

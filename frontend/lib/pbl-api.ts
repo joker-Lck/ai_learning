@@ -1,9 +1,9 @@
-/**
+﻿/**
  * PBL 项目式学习 API 客户端 — 自包含 fetch 封装
  * token 取 localStorage.getItem('auth_token')，API_BASE 与 api.ts 保持一致
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api';
+import { getApiBase } from './api-base';
 
 function getToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -20,7 +20,7 @@ function authHeaders(extra: Record<string, string> = {}): Record<string, string>
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${endpoint}`, {
+  const res = await fetch(`${getApiBase()}${endpoint}`, {
     ...options,
     headers: authHeaders((options.headers as Record<string, string>) || {}),
   });
@@ -182,7 +182,7 @@ export async function chatMilestoneStream(
   onChunk: (text: string) => void,
 ): Promise<string> {
   const token = getToken();
-  const res = await fetch(`${API_BASE}/pbl/projects/${id}/milestones/${idx}/chat`, {
+  const res = await fetch(`${getApiBase()}/pbl/projects/${id}/milestones/${idx}/chat`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ message }),
@@ -222,3 +222,4 @@ export async function chatMilestoneStream(
   }
   return full;
 }
+

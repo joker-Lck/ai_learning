@@ -1,9 +1,9 @@
-/**
+﻿/**
  * 课件导出 API — 自包含 fetch 封装（不修改 frontend/lib/api.ts）
  * token 取 localStorage.getItem('auth_token')
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api';
+import { getApiBase } from './api-base';
 
 export interface CoursewareSlide {
   title?: string;
@@ -56,7 +56,7 @@ function authHeaders(extra?: Record<string, string>): Record<string, string> {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${getApiBase()}${path}`, {
     ...options,
     headers: { ...authHeaders(), ...(options.headers as Record<string, string> | undefined) },
   });
@@ -87,5 +87,6 @@ export async function listCoursewareExports(): Promise<{ success: boolean; data?
 
 /** 下载 URL（与后端 /api/courseware/{id}/download?format= 对齐） */
 export function getCoursewareDownloadUrl(exportId: number, format: string): string {
-  return `${API_BASE}/courseware/${exportId}/download?format=${encodeURIComponent(format)}`;
+  return `${getApiBase()}/courseware/${exportId}/download?format=${encodeURIComponent(format)}`;
 }
+
