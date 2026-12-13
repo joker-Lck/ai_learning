@@ -20,17 +20,18 @@ const SKIP_KEY = 'qizhi_update_skip';
 
 /**
  * 已安装 APK 版本：
- *  1. 优先取 Android 壳注入的 window.__APK_VERSION__（真实 versionName）
- *  2. 其次 localStorage（下载更新时记录）
- *  3. 拿不到（旧壳）按 1.0.0 处理，让服务器新版本能弹出提示
+ *  1. 只认 Android 壳注入的 window.__APK_VERSION__（真实 versionName）
+ *  2. 旧壳拿不到 → 按 1.0.0 处理，保证能弹出更新提示
+ *  3. 不信任 localStorage：历史版本曾在下载前提前写入，会误判为已安装
  */
 export function getInstalledApkVersion(): string {
   try {
+    // 清掉历史误写的版本记录（下载前写入的脏数据）
+    if (localStorage.getItem(APK_VER_KEY)) {
+      localStorage.removeItem(APK_VER_KEY);
+    }
     const injected = (window as any).__APK_VERSION__;
     if (typeof injected === 'string' && /^[\d.]+$/.test(injected)) return injected;
-    const saved = localStorage.getItem(APK_VER_KEY);
-    // 旧版误把 Web 版本（8.x）写进 localStorage，忽略之
-    if (saved && /^[12]\./.test(saved)) return saved;
   } catch {}
   return '1.0.0';
 }
@@ -123,7 +124,7 @@ export async function checkApkUpdate(): Promise<UpdateCheckResult> {
 
 export function downloadAndInstall(release: ApkRelease): void {
   try {
-    localStorage.setItem(APK_VER_KEY, release.version);
+    // 不提前写入版本号——只有 Android 壳注入的 __APK_VERSION__ 才是已安装凭据
     localStorage.removeItem(SKIP_KEY);
   } catch {}
   // 相对路径补全为服务器绝对地址，避免变成 https://localhost/...
