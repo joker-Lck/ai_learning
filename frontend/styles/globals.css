@@ -1174,7 +1174,10 @@ h1, h2, h3, h4, h5, h6 {
   .rounded-2xl svg {
     flex-shrink: 0;
   }
-  .rounded-2xl .text-xs, .rounded-2xl .text-sm, .rounded-2xl p {
+  /* 仅给纯文本加 z-index，排除按钮等带背景的控件 */
+  .rounded-2xl p,
+  .rounded-2xl .text-xs:not(button):not(a),
+  .rounded-2xl .text-sm:not(button):not(a) {
     position: relative;
     z-index: 1;
     background: transparent;
