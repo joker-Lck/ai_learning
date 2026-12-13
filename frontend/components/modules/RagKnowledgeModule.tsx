@@ -85,9 +85,9 @@ export default function RagKnowledgeModule() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3 sm:space-y-6">
       {/* 上传区域 */}
-      <div className="p-6">
+      <div className="p-3 sm:p-6">
         <div className="flex items-center gap-4 mb-6">
           <div className="w-12 h-12 rounded-lg bg-purple-500/15 flex items-center justify-center">
             <Database className="w-5 h-5 text-purple-400" />
@@ -117,7 +117,7 @@ export default function RagKnowledgeModule() {
           onDragLeave={() => setDragOver(false)}
           onClick={() => fileRef.current?.click()}
           className={`
-            border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors
+            border-2 border-dashed rounded-xl p-4 sm:p-6 text-center cursor-pointer transition-colors
             ${dragOver
               ? 'border-emerald-400/40 bg-emerald-400/5'
               : 'glass hover:border-white/[0.12]'}

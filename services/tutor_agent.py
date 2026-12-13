@@ -70,6 +70,30 @@ class TutorAgent:
         subject = input_data.get("subject", "综合")
         session_id = input_data.get("session_id", "default")
 
+        # 拍照 / 上传文件：把附件摘要并入问题，便于统一走问答
+        try:
+            atts = input_data.get("attachments") or []
+            if atts:
+                parts = []
+                for i, a in enumerate(atts[:4], 1):
+                    kind = (a or {}).get("kind") or "file"
+                    name = (a or {}).get("name") or f"附件{i}"
+                    text = ((a or {}).get("text") or "").strip()
+                    if kind == "image":
+                        parts.append(f"[图片{i}: {name}]用户上传了图片，请结合图片内容作答。")
+                        if text:
+                            parts.append(text[:2000])
+                    else:
+                        parts.append(f"[文件{i}: {name}]")
+                        if text:
+                            parts.append(text[:3000])
+                        else:
+                            parts.append("（二进制文件，无文本预览）")
+                if parts:
+                    question = question + "\n\n---用户附件---\n" + "\n".join(parts)
+        except Exception as e:
+            debug(f"附件处理降级: {e}")
+
         # ── 查询预处理（QueryProcessor）──
         try:
             from services.query_processor import query_processor

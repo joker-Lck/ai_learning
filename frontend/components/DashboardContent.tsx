@@ -1,8 +1,10 @@
 'use client';
 
+import { appNavigate } from '@/lib/app-nav';
+
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useDashboard } from './modules/useDashboard';
 import type { ModuleType, NavigationContext } from './modules/types';
 import ProfileModule from './modules/ProfileModule';
@@ -32,7 +34,7 @@ export default function DashboardContent() {
     const isGuest = localStorage.getItem('is_guest') === 'true';
     if (!hasToken || isGuest) {
       sessionStorage.setItem('guest_prompt', '1');
-      window.location.href = '/';
+      appNavigate('/');
       return;
     }
     callback();
@@ -171,14 +173,6 @@ export default function DashboardContent() {
               </button>
               <div className="flex items-center gap-2 sm:gap-2.5">
                 <ThemeToggle />
-                <button
-                  onClick={() => d.setActiveModule(null)}
-                  aria-label="关闭"
-                  className="p-2 rounded-sm border transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                  style={{ borderColor: 'var(--line)', color: 'var(--ink-3)' }}
-                >
-                  <X className="w-4 h-4" />
-                </button>
               </div>
             </div>
 

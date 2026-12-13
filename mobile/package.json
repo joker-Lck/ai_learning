@@ -7,6 +7,7 @@
     "build:web": "node scripts/build-web.js",
     "sync": "node scripts/sync-web.js && npx cap sync",
     "publish-ui": "node publish-ui.js",
+    "publish-apk": "node publish-apk.js",
     "push-ui": "node scripts/build-web.js && node scripts/sync-web.js && node publish-ui.js",
     "build:android": "npm run build:web && npm run sync && npx cap open android",
     "build:ios": "npm run build:web && npm run sync && npx cap open ios",

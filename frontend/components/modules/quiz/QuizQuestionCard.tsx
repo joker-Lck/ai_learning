@@ -49,7 +49,7 @@ export default function QuizQuestionCard({ question, index, total, answer, onSub
   const diffLabel = question.difficulty === 'easy' ? '简单' : question.difficulty === 'hard' ? '困难' : '中等';
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-3 sm:p-6 max-w-2xl mx-auto">
       {/* Progress */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -91,7 +91,7 @@ export default function QuizQuestionCard({ question, index, total, answer, onSub
       )}
 
       {/* Question */}
-      <div className="bg-[var(--panel)] rounded-xl border border-white/[0.05] p-6 mb-6">
+      <div className="bg-[var(--panel)] rounded-xl border border-white/[0.05] p-3.5 sm:p-6 mb-4 sm:mb-6">
         <div className="flex items-start gap-2 mb-4">
           <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 shrink-0 mt-0.5">
             {question.type === 'multiple_choice' ? '选择题' : question.type === 'judge' ? '判断题' : '填空题'}
@@ -149,7 +149,7 @@ export default function QuizQuestionCard({ question, index, total, answer, onSub
                     isSelected ? 'border-purple-500/50 bg-purple-500/10' :
                     'border-white/[0.05] bg-white/[0.02] hover:border-white/[0.1]'
                   }`}>
-                  <span className={`text-2xl ${isSelected ? 'text-purple-400' : 'text-white/30'}`}>{opt.icon}</span>
+                  <span className={`text-xl sm:text-2xl ${isSelected ? 'text-purple-400' : 'text-white/30'}`}>{opt.icon}</span>
                   <div className="text-sm text-white/70 mt-1">{opt.label}</div>
                 </button>
               );

@@ -44,7 +44,7 @@ export default function QuizStatsPanel() {
   const subjectColors = ['var(--accent-2)', '#60a5fa', 'var(--accent)', '#fbbf24', '#f87171', '#f472b6', '#818cf8'];
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-6">
+    <div className="p-3 sm:p-6 max-w-2xl mx-auto space-y-4 sm:space-y-3.5 sm:space-y-6">
       {/* Overview */}
       <div className="grid grid-cols-4 gap-3">
         <div className="bg-[var(--panel)] rounded-xl border border-white/[0.05] p-4 text-center">

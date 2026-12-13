@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="qizhi_bg">#FF121214</color>
+    <color name="qizhi_accent">#FFFFB020</color>
+    <color name="qizhi_ink">#FFFFFFFF</color>
+    <color name="colorPrimary">#FFFFB020</color>
+    <color name="colorPrimaryDark">#FF121214</color>
+    <color name="colorAccent">#FFFFB020</color>
+</resources>

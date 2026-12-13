@@ -371,7 +371,7 @@ export default function VideoResourceModule() {
     <div className="space-y-6">
       {/* 标题 */}
       <div>
-        <h3 className="text-3xl font-bold text-white">视频资源</h3>
+        <h3 className="text-lg sm:text-2xl font-bold text-white">视频资源</h3>
         <p className="text-sm text-white/40 mt-1">搜索 Bilibili 学习视频资源</p>
       </div>
 

@@ -1,4 +1,4 @@
-"""
+﻿"""
 模型插槽注册中心 — 换模型只改 config/model_slots.yaml（或调 API），不改代码
 
 设计对齐 OpenMAIC 的 provider/slot 配置：
@@ -52,10 +52,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "mimo": {"base_url": "https://api.xiaomimimo.com/v1", "api_key_env": "MIMO_API_KEY"},
     },
     "slots": {
-        "llm": {"provider": "mimo", "model": "mimo-v2.5-pro"},
-        "llm_fast": {"provider": "mimo", "model": "mimo-v2.5-pro"},
-        "llm_deep": {"provider": "mimo", "model": "mimo-v2.5-pro"},
-        "vision": {"provider": "mimo", "model": "mimo-v2.5"},
+        "llm": {"provider": "mimo", "model": "mimo-v2.6-pro"},
+        "llm_fast": {"provider": "mimo", "model": "mimo-v2.6-pro"},
+        "llm_deep": {"provider": "mimo", "model": "mimo-v2.6-pro"},
+        "vision": {"provider": "mimo", "model": "mimo-v2.6-pro"},
         "image": {"provider": "mimo", "model": "mimo-image"},
         "tts": {"provider": "mimo", "model": "mimo-tts"},
         "ocr": {"provider": "mimo", "model": "mimo-ocr"},
@@ -186,7 +186,7 @@ class ModelRegistry:
         source = "yaml"
         fb = _ENV_FALLBACK.get(slot, {})
         if not model:
-            model = os.getenv(fb.get("model", ""), "") or os.getenv("MIMO_MODEL", "mimo-v2.5-pro")
+            model = os.getenv(fb.get("model", ""), "") or os.getenv("MIMO_MODEL", "mimo-v2.6-pro")
             source = "env-fallback"
         if not api_key:
             # 槽位级旧变量兜底
@@ -233,7 +233,7 @@ class ModelRegistry:
         client = OpenAI(
             api_key=binding.api_key,
             base_url=binding.base_url,
-            timeout=httpx.Timeout(90.0, connect=15.0),
+            timeout=90.0,  # float，避免 httpx / httpx2 Timeout 类型不兼容
             max_retries=3,
         )
         self._clients[cache_key] = client
@@ -312,3 +312,5 @@ class ModelRegistry:
 
 
 model_registry = ModelRegistry()
+
+

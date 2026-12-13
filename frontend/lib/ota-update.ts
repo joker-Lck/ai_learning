@@ -23,10 +23,78 @@ export interface UiVersionInfo {
 function getApiBaseRaw(): string {
   try {
     const custom = localStorage.getItem('api_base_url');
-    if (custom && custom.trim()) return custom.trim().replace(/\/+$/, '');
+    if (custom && custom.trim()) return normalizeOrigin(custom.trim());
   } catch {}
   const env = process.env.NEXT_PUBLIC_API_URL || '/api';
-  return env.replace(/\/api\/?$/, '');
+  return normalizeOrigin(env);
+}
+
+/** 去掉末尾 /api，得到站点根 */
+function normalizeOrigin(url: string): string {
+  return url.trim().replace(/\/+$/, '').replace(/\/api$/, '');
+}
+
+function isNativeShell(): boolean {
+  try {
+    const w = window as unknown as { Capacitor?: unknown };
+    return Boolean(w.Capacitor) || window.location.protocol === 'capacitor:';
+  } catch {
+    return false;
+  }
+}
+
+/** 应用内刷新，不跳出到系统浏览器 */
+function refreshInPlace(url?: string): void {
+  try {
+    void clearAppCaches();
+  } catch {}
+  setTimeout(() => {
+    try {
+      if (url && !isNativeShell()) {
+        window.location.replace(url);
+        return;
+      }
+      // App 内：只刷新当前页，避免跳到外部网页
+      window.location.reload();
+    } catch {}
+  }, 60);
+}
+
+async function clearAppCaches() {
+  try {
+    if (typeof caches !== 'undefined') {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {}
+  try {
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.getRegistrations) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      // 保留 SW 但让其下次安装新版本；不注销，避免离线壳丢失
+      void regs;
+    }
+  } catch {}
+}
+
+function remoteUiUrl(apiBase: string, path?: string, ver?: string): string {
+  const origin = normalizeOrigin(apiBase);
+  const bust = ver ? `?ui=${encodeURIComponent(ver)}` : '';
+  // 保留当前页面，避免跳到 /app/ 登录页
+  let p = path;
+  if (!p && typeof window !== 'undefined') {
+    p = window.location.pathname.replace(/^\/app/, '') || '/';
+  }
+  if (!p || p === '/') {
+    const hasAuth =
+      typeof localStorage !== 'undefined' &&
+      (localStorage.getItem('auth_token') || localStorage.getItem('is_guest') === 'true');
+    p = hasAuth ? '/dashboard.html' : '/index.html';
+  }
+  if (!p.endsWith('.html') && !p.includes('?')) {
+    if (p !== '/' && !p.endsWith('/')) p += '.html';
+    if (p === '/') p = '/index.html';
+  }
+  return `${origin}/app${p.startsWith('/') ? p : '/' + p}${bust}`;
 }
 
 export function isOtaEnabled(): boolean {
@@ -45,6 +113,11 @@ export function setOtaEnabled(on: boolean): void {
 
 /** 当前界面版本（本地或已切到线上） */
 export function getCurrentUiVersion(): string {
+  // 以真实构建产物为准，避免 localStorage 显示新版但界面仍是旧文件
+  try {
+    const w = window as unknown as { __QIZHI_UI_VERSION__?: string };
+    if (w.__QIZHI_UI_VERSION__) return w.__QIZHI_UI_VERSION__;
+  } catch {}
   try {
     return localStorage.getItem(UI_VER_KEY) || '0.0.0';
   } catch {
@@ -59,10 +132,6 @@ export function isRemoteUi(): boolean {
   } catch {
     return false;
   }
-}
-
-function remoteUiUrl(apiBase: string): string {
-  return `${apiBase}/app/`;
 }
 
 /**
@@ -92,10 +161,23 @@ export async function checkUiUpdate(opts: { silent?: boolean } = {}): Promise<Ui
     const current = getCurrentUiVersion();
     const remote = info.ui_version;
 
-    // 已是线上模式：只要能打开就已是最新
+    // 已是线上模式：页面已是新版则只同步 key，避免黑屏刷新
     if (isRemoteUi()) {
       if (remote !== current) {
-        try { localStorage.setItem(UI_VER_KEY, remote); } catch {}
+        let pageVer = ''
+        try {
+          const w = window as unknown as { __QIZHI_UI_VERSION__?: string }
+          pageVer = w.__QIZHI_UI_VERSION__ || ''
+        } catch {}
+        try {
+          localStorage.setItem(UI_VER_KEY, remote)
+          localStorage.setItem(UI_REMOTE_KEY, '1')
+        } catch {}
+        // 只有当前页面确实旧了才刷新
+        if (pageVer && pageVer !== remote) {
+          console.log(`[OTA] 线上界面 ${current} → ${remote}，刷新`)
+          refreshInPlace()
+        }
       }
       return info;
     }
@@ -106,12 +188,12 @@ export async function checkUiUpdate(opts: { silent?: boolean } = {}): Promise<Ui
         localStorage.setItem(UI_VER_KEY, remote);
         localStorage.setItem(UI_REMOTE_KEY, '1');
       } catch {}
-      const url = remoteUiUrl(apiBase);
+      const url = remoteUiUrl(apiBase, undefined, remote);
       if (!opts.silent) {
-        // 给提示一帧再跳转
-        console.log(`[OTA] 界面更新 ${current} → ${remote}，加载线上界面`);
+        console.log(`[OTA] 界面更新 ${current} → ${remote}`);
       }
-      window.location.replace(url);
+      // App 内不跳外部网页，只刷新；浏览器环境才切到线上 URL
+      refreshInPlace(url);
       return info;
     }
 
@@ -138,7 +220,7 @@ export async function pullLatestUi(): Promise<{ ok: boolean; message: string }> 
     }
     localStorage.setItem(UI_VER_KEY, info.ui_version);
     localStorage.setItem(UI_REMOTE_KEY, '1');
-    window.location.replace(remoteUiUrl(apiBase));
+    refreshInPlace(remoteUiUrl(apiBase, undefined, info.ui_version));
     return { ok: true, message: `正在加载界面 ${info.ui_version}` };
   } catch {
     return { ok: false, message: '无法连接服务器，稍后重试' };
@@ -151,5 +233,8 @@ export function useBundledUi(): void {
     localStorage.removeItem(UI_REMOTE_KEY);
     localStorage.removeItem(UI_VER_KEY);
   } catch {}
-  window.location.replace('/');
+  const hasAuth =
+    typeof localStorage !== 'undefined' &&
+    (localStorage.getItem('auth_token') || localStorage.getItem('is_guest') === 'true');
+  refreshInPlace(hasAuth ? '/dashboard.html' : '/index.html');
 }

@@ -290,6 +290,32 @@ mobile_app_dir = os.path.join(
 )
 os.makedirs(mobile_app_dir, exist_ok=True)
 app.mount("/app", StaticFiles(directory=mobile_app_dir, html=True), name="mobile_app")
+# 静态资源（兼容 /app/ 下绝对路径 /_next）
+_fonts_dir = os.path.join(mobile_app_dir, "fonts")
+if os.path.isdir(_fonts_dir):
+    app.mount("/fonts", StaticFiles(directory=_fonts_dir), name="mobile_fonts")
+_next_dir = os.path.join(mobile_app_dir, "_next")
+if os.path.isdir(_next_dir):
+    app.mount("/_next", StaticFiles(directory=_next_dir), name="mobile_next")
+
+
+@app.middleware("http")
+async def no_cache_app_shell(request: Request, call_next):
+    """界面热更新：/app 静态资源禁止缓存，否则只更新版本号、界面不变"""
+    response = await call_next(request)
+    path = request.url.path or ""
+    if path.startswith("/app") or path.startswith("/api/app/") or path.startswith("/app-release"):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+# Android 安装包下载（App 内更新）
+app_release_dir = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "app_release"
+)
+os.makedirs(app_release_dir, exist_ok=True)
+app.mount("/app-release", StaticFiles(directory=app_release_dir), name="app_release")
 
 
 @app.get("/api/app/version", tags=["系统"])
@@ -315,6 +341,42 @@ async def app_ui_version():
             "app_version": APP_VERSION,
             "bundle_url": "/app/",
             "changelog": meta.get("changelog") or "",
+        },
+        "server_time": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.get("/api/app/release", tags=["系统"])
+async def app_apk_release():
+    """Android 安装包版本（App 内检查更新）"""
+    import json
+    from datetime import datetime, timezone
+
+    release_dir = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "app_release"
+    )
+    meta_path = os.path.join(release_dir, "release.json")
+    apk_path = os.path.join(release_dir, "qizhi.apk")
+    meta = {}
+    if os.path.isfile(meta_path):
+        try:
+            with open(meta_path, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+        except Exception:
+            meta = {}
+    size = ""
+    if os.path.isfile(apk_path):
+        size = f"{os.path.getsize(apk_path) / 1024 / 1024:.1f}MB"
+    return {
+        "success": True,
+        "data": {
+            "version": meta.get("version") or "1.0.0",
+            "version_code": int(meta.get("version_code") or 1),
+            "apk_url": meta.get("apk_url") or "/app-release/qizhi.apk",
+            "size": size,
+            "notes": meta.get("notes") or "",
+            "published_at": meta.get("published_at") or "",
+            "force": bool(meta.get("force")),
         },
         "server_time": datetime.now(timezone.utc).isoformat(),
     }

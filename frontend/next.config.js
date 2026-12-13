@@ -12,7 +12,7 @@ const nextConfig = {
 
   // Docker standalone 输出（仅生产环境 Web 部署；移动端静态导出时禁用）
   ...(isProd && !isMobile ? { output: 'standalone' } : {}),
-  ...(isMobile ? { output: 'export', distDir: '.next-mobile' } : {}),
+  ...(isMobile ? { output: 'export', distDir: '.next-mobile', assetPrefix: '.' } : {}),
 
   // API 代理配置
   async rewrites() {

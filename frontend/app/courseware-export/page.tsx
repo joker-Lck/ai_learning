@@ -1,5 +1,7 @@
 'use client';
 
+import { appNavigate } from '@/lib/app-nav';
+
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Download, FileCode, FileText, Film, Loader2, Package, Sparkles, Upload } from 'lucide-react';
 import {
@@ -135,7 +137,7 @@ export default function CoursewareExportPage() {
       <div className="max-w-5xl mx-auto px-6 py-10">
         <div className="flex items-center gap-3 mb-2">
           <a
-            href="/dashboard"
+            onClick={() => appNavigate('/dashboard')} role="button" style={{ cursor: 'pointer' }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 text-sm hover:text-white hover:border-amber-400/40 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" /> 返回工作台

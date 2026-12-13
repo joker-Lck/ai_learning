@@ -3,6 +3,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores';
 import api from '@/lib/api';
 import UserSession from '@/lib/user-session';
+import { appNavigate } from '@/lib/app-nav';
 import { getApiBase } from '@/lib/api-base';
 import { PROFILE_DIMENSIONS } from './constants';
 import type {
@@ -26,13 +27,14 @@ export function useDashboard() {
 
   // 同步更新 URL 和本地状态
   const setActiveModule = useCallback((module: ModuleType) => {
+    // 页内切换模块，避免整页刷新黑屏
     setActiveModuleState(module);
-    if (module) {
-      router.push(`/dashboard?module=${module}`, { scroll: false });
-    } else {
-      router.push('/dashboard', { scroll: false });
-    }
-  }, [router]);
+    try {
+      const base = window.location.pathname.replace(/\?.*$/, '');
+      const url = module ? `${base}?module=${module}` : base;
+      window.history.pushState({ module: module || '' }, '', url);
+    } catch {}
+  }, []);
 
   // ── 画像构建状态 ──
   const [currentStep, setCurrentStep] = useState(0);
@@ -541,10 +543,23 @@ export function useDashboard() {
   };
 
   // ── 智能辅导处理（SSE 真流式）──
-  const handleAskTutor = () => {
-    if (!question.trim()) return;
-    const q = question.trim();
-    const userMessage: TutorMessage = { role: 'user', content: q, timestamp: new Date() };
+  const handleAskTutor = (opts?: { attachments?: any[] }) => {
+    const atts = opts?.attachments || [];
+    const attNote = atts
+      .map((a: any, i: number) =>
+        a?.kind === 'image'
+          ? `[图片${i + 1}: ${a.name}]`
+          : `[文件${i + 1}: ${a.name}]${a.text ? '\n' + String(a.text).slice(0, 3000) : ''}`
+      )
+      .join('\n');
+    const q0 = (question || '').trim();
+    if (!q0 && !atts.length) return;
+    const q = attNote ? (q0 ? q0 + '\n\n' + attNote : attNote) : q0;
+    const userMessage: TutorMessage = {
+      role: 'user',
+      content: q0 || (atts.length ? `（上传 ${atts.length} 个附件）` : q),
+      timestamp: new Date(),
+    };
     setTutorMessages(prev => [...prev, userMessage]);
     setQuestion('');
     setTutorLoading(true);
@@ -594,6 +609,7 @@ export function useDashboard() {
         setTutorMessages(prev => [...prev, { role: 'assistant', content: `❌ ${errMsg}`, timestamp: new Date() }]);
         setTutorLoading(false);
       },
+      atts,
     );
   };
 
@@ -786,7 +802,7 @@ export function useDashboard() {
   // 错题巩固：从错题本直接跳转到做题模块
   const handleStartErrorReview = useCallback((subject?: string, count?: number) => {
     // 通过 URL 参数传递 review 模式配置
-    router.push(`/dashboard?module=quiz&mode=review&subject=${encodeURIComponent(subject || '')}&count=${count || 10}`, { scroll: false });
+    appNavigate(`/dashboard?module=quiz&mode=review&subject=${encodeURIComponent(subject || '')}&count=${count || 10}`);
   }, [router]);
 
   return useMemo(() => ({

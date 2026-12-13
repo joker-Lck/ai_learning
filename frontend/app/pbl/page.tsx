@@ -1,5 +1,7 @@
 'use client';
 
+import { appNavigate } from '@/lib/app-nav';
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft, Award, Loader2, RefreshCw, AlertCircle, BookOpen, CalendarDays,
@@ -256,7 +258,7 @@ export default function PblPage() {
           <>
             <div className="mb-4">
               <a
-                href="/dashboard"
+                onClick={() => appNavigate('/dashboard')} role="button" style={{ cursor: 'pointer' }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 text-sm hover:text-white hover:border-amber-400/40 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" /> 返回工作台

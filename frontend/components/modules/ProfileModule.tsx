@@ -124,13 +124,13 @@ export default memo(function ProfileModule(props: ProfileModuleProps) {
   const { profileTab, setProfileTab, currentSemester, setCurrentSemester, semesters, profileData } = props;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3 sm:space-y-6">
       <div className="flex items-center gap-4">
         <div className="w-12 h-12 rounded-lg bg-purple-500/15 flex items-center justify-center">
           <Target className="w-5 h-5 text-purple-400" />
         </div>
         <div className="flex-1">
-          <h3 className="text-3xl font-bold text-white">学生画像</h3>
+          <h3 className="text-lg sm:text-2xl font-bold text-white">学生画像</h3>
           <p className="text-base text-white/35">
             {profileData ? '个性化学习画像 · 课程 · 成绩 · 错题' : '通过对话构建学习画像，管理你的学习数据'}
           </p>
@@ -560,7 +560,7 @@ function ProfileEditView({ profileData, onUpdate }: { profileData: ProfileData; 
           <p className="text-[11px] text-white/25">点击卡片右上角编辑</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
         {PROFILE_DISPLAY.map(dim => {
           const raw = (profileData as any)[dim.key];
           const Icon = dim.icon;
@@ -683,7 +683,7 @@ function ScheduleTabContent({ courses, loading, semester, onSave, onImport, onCo
       )}
 
       {courses.length === 0 ? (
-        <div className="border border-white/[0.06] rounded-lg p-6 text-center text-white/30 bg-white/[0.02]">
+        <div className="border border-white/[0.06] rounded-lg p-4 sm:p-6 text-center text-white/30 bg-white/[0.02]">
           <CalendarDays className="w-10 h-10 mx-auto mb-2 opacity-30" />
           <p>暂无课程，点击「手动添加」或「上传课表」开始</p>
         </div>

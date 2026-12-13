@@ -394,19 +394,19 @@ export default function LessonPPTView() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <div>
             <label className="block text-white/40 text-xs mb-1.5">学科 *</label>
-            <input value={subject} onChange={e => setSubject(e.target.value)}
+            <input defaultValue={subject} onInput={(e: any) => setSubject(e.target.value)}
               placeholder="如：数学、物理"
               className="w-full px-3 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:border-purple-500/50 outline-none" />
           </div>
           <div>
             <label className="block text-white/40 text-xs mb-1.5">主题 *</label>
-            <input value={topic} onChange={e => setTopic(e.target.value)}
+            <input defaultValue={topic} onInput={(e: any) => setTopic(e.target.value)}
               placeholder="如：函数的概念"
               className="w-full px-3 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:border-purple-500/50 outline-none" />
           </div>
           <div>
             <label className="block text-white/40 text-xs mb-1.5">年级</label>
-            <select value={grade} onChange={e => setGrade(e.target.value)}
+            <select defaultValue={grade} onInput={(e: any) => setGrade(e.target.value)}
               className="w-full px-3 py-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:border-purple-500/50 outline-none cursor-pointer">
               {['小学', '初一', '初二', '初三', '高一', '高二', '高三', '大学'].map(g =>
                 <option key={g} value={g} className="bg-gray-800">{g}</option>

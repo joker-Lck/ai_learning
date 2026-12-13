@@ -81,6 +81,21 @@ function main() {
   };
   fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2), 'utf8');
 
+
+  // 注入真实构建版本（防止“版本号更新、界面未更新”）
+  try {
+    const { execSync } = require('child_process');
+    execSync('python "' + __dirname + '/inject-ui-version.py"', { stdio: 'inherit' });
+  } catch (e) {
+    console.warn('inject-ui-version failed', e && e.message);
+  }
+  try {
+    const { execSync: execSync2 } = require('child_process');
+    execSync2('python "' + path.join(ROOT, 'tools', 'deploy', 'fix_nested_assets.py') + '"', { stdio: 'inherit' });
+  } catch (e) {
+    console.warn('fix_nested_assets', e && e.message);
+  }
+
   console.log('========== 界面热更新已发布 ==========');
   console.log('版本:   ', uiVersion);
   console.log('目录:   ', DEST);

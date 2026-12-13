@@ -16,3 +16,5 @@ class TutorQueryRequest(BaseModel):
     subject: str = Field("通用")
     preferred_format: str = Field("all")
     session_id: str | None = Field(None)
+    # 拍照 / 文件附件 [{name, kind, text?, data?}] kind: image|file
+    attachments: list = Field(default_factory=list)

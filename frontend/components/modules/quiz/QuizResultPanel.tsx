@@ -23,7 +23,7 @@ export default function QuizResultPanel({ session, answers, onBack }: Props) {
   const dashOffset = circumference - (score / 100) * circumference;
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-3 sm:p-6 max-w-2xl mx-auto">
       {/* Score Circle */}
       <div className="text-center mb-8">
         <div className="relative w-36 h-36 mx-auto mb-4">
@@ -34,7 +34,7 @@ export default function QuizResultPanel({ session, answers, onBack }: Props) {
               className="transition-all duration-1000" />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={`text-3xl font-bold ${gradeColor}`}>{score}</span>
+            <span className={`text-2xl sm:text-3xl font-bold ${gradeColor}`}>{score}</span>
             <span className="text-xs text-white/40">分</span>
           </div>
         </div>

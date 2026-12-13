@@ -5,6 +5,7 @@ import type { Metadata, Viewport } from 'next';
 import '@/styles/globals.css';
 import PwaInstall from '@/components/shared/PwaInstall';
 import OtaBoot from '@/components/shared/OtaBoot';
+import ApkUpdatePrompt from '@/components/shared/ApkUpdatePrompt';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -53,12 +54,13 @@ export const metadata: Metadata = {
 };
 
 /* 主题初始化：首屏渲染前写入 data-theme，避免闪烁 */
-const themeInitScript = `(function(){try{var t=localStorage.getItem('qizhi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
+const themeInitScript = `(function(){try{var t=localStorage.getItem('qizhi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.setAttribute('data-theme',t);var fs=localStorage.getItem('qizhi_font_scale');var map={small:0.88,standard:1,large:1.12};document.documentElement.style.setProperty('--ui-font-scale',String(map[fs]||1));}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
+        <script src="/ui-version.js" defer></script>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -73,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <PwaInstall />
         <OtaBoot />
+        <ApkUpdatePrompt />
       </body>
     </html>
   );

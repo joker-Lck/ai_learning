@@ -21,7 +21,7 @@ if not _jwt_env or _jwt_env == "your_random_secret_key_here_at_least_32_chars":
 JWT_SECRET = _jwt_env
 
 JWT_ALGORITHM = "HS256"
-JWT_EXPIRE_HOURS = int(os.getenv("JWT_EXPIRE_HOURS", "24"))
+JWT_EXPIRE_HOURS = int(os.getenv("JWT_EXPIRE_HOURS", "720"))  # 默认 30 天，长期保持登录
 
 
 def client_rate_key(request: Request) -> str:

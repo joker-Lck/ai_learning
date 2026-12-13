@@ -692,24 +692,24 @@ export default function ExamPaperView() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
               <div>
                 <FieldLabel>学科 *</FieldLabel>
-                <input value={subject} onChange={e => setSubject(e.target.value)} placeholder="如：数学"
+                <input defaultValue={subject} onInput={(e: any) => setSubject(e.target.value)} placeholder="如：数学"
                   className={inputCls} />
               </div>
               <div>
                 <FieldLabel>年级</FieldLabel>
-                <select value={grade} onChange={e => setGrade(e.target.value)}
+                <select defaultValue={grade} onInput={(e: any) => setGrade(e.target.value)}
                   className={`${inputCls} cursor-pointer`}>
                   {GRADES.map(g => <option key={g} value={g} className="bg-gray-800">{g}</option>)}
                 </select>
               </div>
               <div>
                 <FieldLabel>主题 *</FieldLabel>
-                <input value={topic} onChange={e => setTopic(e.target.value)} placeholder="如：一元二次方程"
+                <input defaultValue={topic} onInput={(e: any) => setTopic(e.target.value)} placeholder="如：一元二次方程"
                   className={inputCls} />
               </div>
               <div>
                 <FieldLabel>难度</FieldLabel>
-                <select value={difficulty} onChange={e => setDifficulty(e.target.value)}
+                <select defaultValue={difficulty} onInput={(e: any) => setDifficulty(e.target.value)}
                   className={`${inputCls} cursor-pointer`}>
                   {DIFFICULTY_OPTIONS.map(d => <option key={d.key} value={d.key} className="bg-gray-800">{d.label}</option>)}
                 </select>
@@ -719,7 +719,7 @@ export default function ExamPaperView() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
               <div>
                 <FieldLabel>试卷类型</FieldLabel>
-                <select value={paperType} onChange={e => setPaperType(e.target.value)}
+                <select defaultValue={paperType} onInput={(e: any) => setPaperType(e.target.value)}
                   className={`${inputCls} cursor-pointer`}>
                   <option value="practice" className="bg-gray-800">练习卷</option>
                   <option value="exam" className="bg-gray-800">考试卷</option>
@@ -739,7 +739,7 @@ export default function ExamPaperView() {
               </div>
               <div>
                 <FieldLabel>知识点（逗号分隔）</FieldLabel>
-                <input value={kpText} onChange={e => setKpText(e.target.value)} placeholder="如：因式分解,韦达定理"
+                <input defaultValue={kpText} onInput={(e: any) => setKpText(e.target.value)} placeholder="如：因式分解,韦达定理"
                   className={inputCls} />
               </div>
             </div>

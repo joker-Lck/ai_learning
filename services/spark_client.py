@@ -1,4 +1,4 @@
-"""
+﻿"""
 MiMo API 客户端 — OpenAI 兼容接口
 所有 API Key 仅存后端 .env
 
@@ -87,7 +87,7 @@ class MiMoClient:
             self._client = OpenAI(
                 api_key=api_key,
                 base_url=base_url,
-                timeout=httpx.Timeout(90.0, connect=15.0),
+                timeout=90.0,  # float，避免 httpx / httpx2 Timeout 类型不兼容
                 max_retries=3,
             )
             info(f"MiMo 客户端初始化完成 (base_url={base_url})")
@@ -123,7 +123,7 @@ class MiMoClient:
             self._cloud_client = OpenAI(
                 api_key=api_key,
                 base_url=base_url,
-                timeout=httpx.Timeout(90.0, connect=15.0),
+                timeout=90.0,  # float，避免 httpx / httpx2 Timeout 类型不兼容
                 max_retries=3,
             )
             info(f"云端视觉客户端初始化完成 (base_url={base_url})")
@@ -558,3 +558,4 @@ class MiMoClient:
 # 全局单例 — 保持变量名兼容，避免改所有 import
 # 注意：变量名仍叫 spark_client 以兼容现有 import
 spark_client = MiMoClient()
+

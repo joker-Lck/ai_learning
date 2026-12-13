@@ -171,7 +171,7 @@ function CreateClassForm({
         <div>
           <label className="block text-xs text-white/35 mb-1">班级名称 *</label>
           <input
-            type="text" value={name} onChange={(e) => setName(e.target.value)}
+            type="text" defaultValue={name} onInput={(e: any) => setName(e.target.value)}
             placeholder="如: 高一(3)班"
             className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.06] text-white text-sm placeholder:text-white/20 focus:border-purple-400/40 outline-none"
           />
@@ -179,7 +179,7 @@ function CreateClassForm({
         <div>
           <label className="block text-xs text-white/35 mb-1">学科</label>
           <input
-            type="text" value={subject} onChange={(e) => setSubject(e.target.value)}
+            type="text" defaultValue={subject} onInput={(e: any) => setSubject(e.target.value)}
             placeholder="如: 数学"
             className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.06] text-white text-sm placeholder:text-white/20 focus:border-purple-400/40 outline-none"
           />
@@ -187,7 +187,7 @@ function CreateClassForm({
         <div>
           <label className="block text-xs text-white/35 mb-1">年级</label>
           <input
-            type="text" value={gradeLevel} onChange={(e) => setGradeLevel(e.target.value)}
+            type="text" defaultValue={gradeLevel} onInput={(e: any) => setGradeLevel(e.target.value)}
             placeholder="如: 高一"
             className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.06] text-white text-sm placeholder:text-white/20 focus:border-purple-400/40 outline-none"
           />
@@ -195,7 +195,7 @@ function CreateClassForm({
         <div>
           <label className="block text-xs text-white/35 mb-1">学期</label>
           <input
-            type="text" value={semester} onChange={(e) => setSemester(e.target.value)}
+            type="text" defaultValue={semester} onInput={(e: any) => setSemester(e.target.value)}
             placeholder="如: 2026春"
             className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.06] text-white text-sm placeholder:text-white/20 focus:border-purple-400/40 outline-none"
           />
@@ -203,7 +203,7 @@ function CreateClassForm({
         <div>
           <label className="block text-xs text-white/35 mb-1">人数上限（可选）</label>
           <input
-            type="number" value={maxStudents} onChange={(e) => setMaxStudents(e.target.value)}
+            type="number" defaultValue={maxStudents} onInput={(e: any) => setMaxStudents(e.target.value)}
             placeholder="不限"
             className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.06] text-white text-sm placeholder:text-white/20 focus:border-purple-400/40 outline-none"
           />
@@ -211,7 +211,7 @@ function CreateClassForm({
         <div>
           <label className="block text-xs text-white/35 mb-1">备注</label>
           <input
-            type="text" value={description} onChange={(e) => setDescription(e.target.value)}
+            type="text" defaultValue={description} onInput={(e: any) => setDescription(e.target.value)}
             placeholder="选填"
             className="w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.06] text-white text-sm placeholder:text-white/20 focus:border-purple-400/40 outline-none"
           />

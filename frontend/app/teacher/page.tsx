@@ -34,7 +34,7 @@ export default function TeacherPage() {
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
         <div className="text-center">
           <p className="text-white/40 text-lg mb-4">仅限老师 / 管理员访问</p>
-          <a href="/dashboard" className="text-purple-400 hover:text-purple-300 underline text-sm">
+          <a onClick={() => appNavigate('/dashboard')} role="button" style={{ cursor: 'pointer' }} className="text-purple-400 hover:text-purple-300 underline text-sm">
             返回学生端 →
           </a>
         </div>

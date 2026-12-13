@@ -1,5 +1,7 @@
 'use client';
 
+import { appNavigate } from '@/lib/app-nav';
+
 // 学生「班级考试」独立页 — /exam：我的班级 + 考试作业 两个页签，进入答题与批改结果
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -250,7 +252,7 @@ function ExamShell({
         {/* 头部 */}
         <div className="flex flex-wrap items-center gap-3 mb-6">
           <a
-            href="/dashboard"
+            onClick={() => appNavigate('/dashboard')} role="button" style={{ cursor: 'pointer' }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 text-sm hover:text-white hover:border-amber-400/40 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" /> 返回工作台

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, memo } from 'react';
+import { useState, memo, useRef } from 'react';
+import { MobileInput, readInput } from '@/components/shared/MobileInput';
 import { Router, Loader2, Clock, CalendarDays, BookOpen, Sparkles, Zap } from 'lucide-react';
 import type { LearningPath, StudyPlan } from './types';
 import type { ModuleType, NavigationContext } from './types';
@@ -56,14 +57,14 @@ export default memo(function PathModule({
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3 sm:space-y-6">
       {/* 标题 */}
       <div className="flex items-center gap-4">
         <div className="w-12 h-12 rounded-lg bg-purple-500/15 flex items-center justify-center">
           <Router className="w-5 h-5 text-purple-400" />
         </div>
         <div>
-          <h3 className="text-3xl font-bold text-white">学习路径与规划</h3>
+          <h3 className="text-lg sm:text-2xl font-bold text-white">学习路径与规划</h3>
           <p className="text-base text-white/35">输入目标，AI 同时生成路径和计划</p>
         </div>
       </div>
@@ -92,7 +93,7 @@ export default memo(function PathModule({
         </div>
 
         {planType === 'exam' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
             <div>
               <label className="block text-xs text-white/50 mb-1">考试日期</label>
               <input type="date" value={examDate} onChange={e => setExamDate(e.target.value)}
@@ -124,7 +125,7 @@ export default memo(function PathModule({
         <div className="space-y-6">
           {/* 加载状态 */}
           {loading && (
-            <div className="border border-white/[0.06] rounded-lg p-6 bg-white/[0.02]">
+            <div className="border border-white/[0.06] rounded-lg p-3.5 sm:p-6 bg-white/[0.02]">
               <div className="flex items-center gap-2 mb-3">
                 <Loader2 className="w-5 h-5 text-purple-400 animate-spin" />
                 <p className="text-sm text-purple-400">AI 正在规划学习路径和计划...</p>

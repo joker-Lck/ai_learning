@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { MobileInput, MobileTextarea, readInput } from '@/components/shared/MobileInput';
 import { motion } from 'framer-motion';
 import {
   Users, Plus, LogIn, LogOut, Share2, MessageSquare,
@@ -69,6 +70,10 @@ export default function CollaborationModule() {
 
   // Join form
   const [inviteCode, setInviteCode] = useState('');
+  const nameRef = useRef<HTMLInputElement>(null);
+  const subjectRef = useRef<HTMLInputElement>(null);
+  const descRef = useRef<HTMLTextAreaElement>(null);
+  const inviteRef = useRef<HTMLInputElement>(null);
 
   const API = '/api/collaboration';
   const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : '';
@@ -161,15 +166,27 @@ export default function CollaborationModule() {
   };
 
   const handleCreate = async () => {
-    if (!newName.trim()) return;
+    const name = readInput(nameRef) || newName.trim();
+    const subject = readInput(subjectRef) || newSubject.trim();
+    const desc = readInput(descRef) || newDesc.trim();
+    if (!name) {
+      alert('请填写小组名称');
+      return;
+    }
+    setNewName(name);
+    setNewSubject(subject);
+    setNewDesc(desc);
     setLoading(true);
     try {
       const res = await fetch(`${API}/create-group`, {
         method: 'POST', headers,
-        body: JSON.stringify({ name: newName, description: newDesc, subject: newSubject }),
+        body: JSON.stringify({ name, description: desc, subject }),
       });
       const data = await res.json();
       if (data.success) {
+        if (nameRef.current) nameRef.current.value = '';
+        if (subjectRef.current) subjectRef.current.value = '';
+        if (descRef.current) descRef.current.value = '';
         setNewName(''); setNewDesc(''); setNewSubject('');
         fetchGroups();
         setTab('groups');
@@ -184,12 +201,17 @@ export default function CollaborationModule() {
   };
 
   const handleJoin = async () => {
-    if (!inviteCode.trim()) return;
+    const code = (readInput(inviteRef) || inviteCode).trim().toUpperCase();
+    if (!code) {
+      alert('请输入邀请码');
+      return;
+    }
+    setInviteCode(code);
     setLoading(true);
     try {
       const res = await fetch(`${API}/join-group`, {
         method: 'POST', headers,
-        body: JSON.stringify({ invite_code: inviteCode.trim() }),
+        body: JSON.stringify({ invite_code: code }),
       });
       const data = await res.json();
       if (data.success) {
@@ -240,7 +262,7 @@ export default function CollaborationModule() {
   const renderGroups = () => (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-2xl font-bold text-white">我的学习小组</h3>
+        <h3 className="text-lg sm:text-2xl font-bold text-white">我的学习小组</h3>
         <div className="flex gap-3">
           <button onClick={() => setTab('join')}
             className="px-4 py-2 glass text-white/70 rounded-lg hover:text-white hover:bg-white/10 flex items-center gap-2 text-sm transition-colors">
@@ -298,30 +320,30 @@ export default function CollaborationModule() {
         <button onClick={() => setTab('groups')} className="text-white/40 hover:text-white">
           <ArrowRight className="w-5 h-5 rotate-180" />
         </button>
-        <h3 className="text-2xl font-bold text-white">创建学习小组</h3>
+        <h3 className="text-lg sm:text-2xl font-bold text-white">创建学习小组</h3>
       </div>
 
       <div className="space-y-4">
         <div>
           <label className="block text-sm text-white/50 mb-1.5">小组名称 *</label>
-          <input value={newName} onChange={e => setNewName(e.target.value)}
+          <MobileInput ref={nameRef} onValue={v => setNewName(v)} defaultValue={newName}
             placeholder="如：机器学习学习小组"
             className="w-full px-4 py-3 glass-input text-white placeholder:text-white/20 rounded-lg" />
         </div>
         <div>
           <label className="block text-sm text-white/50 mb-1.5">学科</label>
-          <input value={newSubject} onChange={e => setNewSubject(e.target.value)}
+          <MobileInput ref={subjectRef} onValue={v => setNewSubject(v)} defaultValue={newSubject}
             placeholder="如：人工智能"
             className="w-full px-4 py-3 glass-input text-white placeholder:text-white/20 rounded-lg" />
         </div>
         <div>
           <label className="block text-sm text-white/50 mb-1.5">描述</label>
-          <textarea value={newDesc} onChange={e => setNewDesc(e.target.value)}
+          <MobileTextarea ref={descRef} onValue={v => setNewDesc(v)} defaultValue={newDesc}
             placeholder="小组介绍..."
             rows={3}
             className="w-full px-4 py-3 glass-input text-white placeholder:text-white/20 rounded-lg resize-none" />
         </div>
-        <button onClick={handleCreate} disabled={loading || !newName.trim()}
+        <button onClick={handleCreate} disabled={loading}
           className="w-full py-3 bg-purple-500 text-white rounded-lg hover:bg-purple-400 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors">
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
           创建小组
@@ -337,18 +359,18 @@ export default function CollaborationModule() {
         <button onClick={() => setTab('groups')} className="text-white/40 hover:text-white">
           <ArrowRight className="w-5 h-5 rotate-180" />
         </button>
-        <h3 className="text-2xl font-bold text-white">加入学习小组</h3>
+        <h3 className="text-lg sm:text-2xl font-bold text-white">加入学习小组</h3>
       </div>
 
       <div className="space-y-4">
         <div>
           <label className="block text-sm text-white/50 mb-1.5">邀请码</label>
-          <input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())}
+          <MobileInput ref={inviteRef} onValue={v => setInviteCode(v.toUpperCase())} defaultValue={inviteCode}
             placeholder="输入 8 位邀请码"
             maxLength={8}
-            className="w-full px-4 py-3 glass-input text-white placeholder:text-white/20 rounded-lg text-center text-2xl tracking-[0.3em] font-mono" />
+            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 glass-input text-white placeholder:text-white/20 rounded-lg text-center text-lg sm:text-2xl tracking-[0.2em] sm:tracking-[0.3em] font-mono" />
         </div>
-        <button onClick={handleJoin} disabled={loading || inviteCode.length < 6}
+        <button onClick={handleJoin} disabled={loading}
           className="w-full py-3 bg-purple-500 text-white rounded-lg hover:bg-purple-400 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors">
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
           加入小组
@@ -388,7 +410,7 @@ export default function CollaborationModule() {
         </div>
 
         {/* 成员 + 动态 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
           {/* 成员列表 */}
           <div className="glass rounded-xl p-5">
             <h4 className="text-white font-medium mb-3 flex items-center gap-2">
@@ -509,8 +531,8 @@ export default function CollaborationModule() {
   };
 
   return (
-    <div className="space-y-8">
-      <h3 className="text-3xl font-bold text-white">协同学习</h3>
+    <div className="space-y-3 sm:space-y-6">
+      <h3 className="text-lg sm:text-2xl font-bold text-white">协同学习</h3>
       {tab === 'groups' && renderGroups()}
       {tab === 'create' && renderCreate()}
       {tab === 'join' && renderJoin()}

@@ -242,7 +242,7 @@ class ResourceAgent:
 """
 
         try:
-            response = qa_service.call_ai(prompt, max_tokens=2000)
+            response = qa_service.call_ai(prompt, max_tokens=8000)
             doc_data = safe_parse_json(response)
 
             # 如果解析失败，返回 None
@@ -328,7 +328,7 @@ class ResourceAgent:
 """
 
         try:
-            response = qa_service.call_ai(prompt, max_tokens=2000)
+            response = qa_service.call_ai(prompt, max_tokens=8000)
             mindmap_data = safe_parse_json(response)
 
             # 如果解析失败，返回 None
@@ -520,7 +520,7 @@ function downloadSVG() {{
 """
 
         try:
-            response = qa_service.call_ai(prompt, max_tokens=2000)
+            response = qa_service.call_ai(prompt, max_tokens=8000)
             info(f"AI 返回的题库原始响应 (前500字): {response[:500] if response else 'None'}")
             quiz_data = safe_parse_json(response)
             info(f"解析后的题库数据类型: {type(quiz_data)}, 内容: {str(quiz_data)[:300] if quiz_data else 'None'}")
@@ -594,7 +594,7 @@ function downloadSVG() {{
 只输出JSON，不要其他文字。"""
 
         try:
-            response = spark_client.chat(prompt, max_tokens=3000)
+            response = spark_client.chat(prompt, max_tokens=8000)
             script_data = safe_parse_json(response)
 
             if not script_data or not isinstance(script_data, dict):
@@ -736,7 +736,7 @@ function downloadSVG() {{
 """
 
         try:
-            response = qa_service.call_ai(prompt, max_tokens=2000)
+            response = qa_service.call_ai(prompt, max_tokens=8000)
             code_data = safe_parse_json(response)
 
             # 如果解析失败，使用降级方案
@@ -798,7 +798,7 @@ function downloadSVG() {{
 """
 
         try:
-            response = qa_service.call_ai(prompt, max_tokens=1500)
+            response = qa_service.call_ai(prompt, max_tokens=6000)
             reading_data = safe_parse_json(response)
 
             # 如果解析失败，使用降级方案

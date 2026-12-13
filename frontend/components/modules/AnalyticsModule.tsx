@@ -100,7 +100,7 @@ export default function AnalyticsModule() {
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-6">
         {/* Overview Tab */}
         {tab === 'overview' && overview && (
           <div className="max-w-2xl mx-auto space-y-6">
@@ -112,7 +112,7 @@ export default function AnalyticsModule() {
                 { label: '平均分', value: overview.quiz_avg_score || '-', color: 'text-emerald-400' },
               ].map((card, i) => (
                 <div key={i} className="bg-[var(--panel)] rounded-xl border border-white/[0.05] p-4 text-center">
-                  <div className={`text-2xl font-bold ${card.color}`}>{card.value}</div>
+                  <div className={`text-xl sm:text-2xl font-bold ${card.color}`}>{card.value}</div>
                   <div className="text-xs text-white/40 mt-1">{card.label}</div>
                 </div>
               ))}

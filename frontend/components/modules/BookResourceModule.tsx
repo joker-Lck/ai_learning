@@ -322,7 +322,7 @@ export default function BookResourceModule() {
     <div className="space-y-6">
       {/* 标题 */}
       <div>
-        <h3 className="text-3xl font-bold text-white">图书资源</h3>
+        <h3 className="text-lg sm:text-2xl font-bold text-white">图书资源</h3>
         <p className="text-sm text-white/40 mt-1">搜索国家数字图书馆与鸠摩搜书图书资源</p>
       </div>
 
@@ -405,7 +405,7 @@ export default function BookResourceModule() {
 
           {books.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                 {books.map((book, idx) => (
                   <BookCard key={book.isbn} book={book} index={idx} onBookClick={logBookView} />
                 ))}
@@ -480,7 +480,7 @@ export default function BookResourceModule() {
                 <p className="text-sm text-white/40">加载推荐图书...</p>
               </div>
             ) : books.length > 0 ? (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                 {books.map((book, idx) => (
                   <BookCard key={book.isbn} book={book} index={idx} onBookClick={logBookView} />
                 ))}

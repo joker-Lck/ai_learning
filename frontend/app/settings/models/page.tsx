@@ -7,7 +7,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import UserSession from '@/lib/user-session';
+import { appNavigate } from '@/lib/app-nav';
 import { getApiBase, setApiBase, getDefaultApiBase } from '@/lib/api-base';
+import { FONT_SCALES, getFontScale, applyFontScale, type FontScale } from '@/lib/font-scale';
 import {
   checkUiUpdate,
   getCurrentUiVersion,
@@ -49,18 +51,18 @@ import {
 } from '@/lib/models-api';
 
 const SLOT_ICONS: Record<string, { icon: any; label: string; color: string }> = {
-  llm: { icon: Brain, label: '对话', color: 'text-amber-400 bg-amber-500/12' },
-  llm_fast: { icon: Brain, label: '快速', color: 'text-amber-300 bg-amber-500/10' },
-  llm_deep: { icon: Brain, label: '深度', color: 'text-orange-300 bg-orange-500/10' },
-  vision: { icon: Eye, label: '视觉', color: 'text-cyan-300 bg-cyan-500/10' },
-  image: { icon: ImageIcon, label: '图像', color: 'text-purple-300 bg-purple-500/10' },
-  tts: { icon: Volume2, label: '语音', color: 'text-emerald-300 bg-emerald-500/10' },
-  ocr: { icon: ScanText, label: 'OCR', color: 'text-rose-300 bg-rose-500/10' },
+  llm: { icon: Brain, label: '对话', color: 'text-[var(--accent)] bg-[var(--accent-soft)]' },
+  llm_fast: { icon: Brain, label: '快速', color: 'text-[var(--accent)] bg-[var(--accent-soft)]' },
+  llm_deep: { icon: Brain, label: '深度', color: 'text-[var(--accent)] bg-[var(--accent-soft)]' },
+  vision: { icon: Eye, label: '视觉', color: 'text-[var(--info)] bg-[var(--accent-soft)]' },
+  image: { icon: ImageIcon, label: '图像', color: 'text-[var(--accent)] bg-[var(--accent-soft)]' },
+  tts: { icon: Volume2, label: '语音', color: 'text-[var(--ok)] bg-[var(--accent-soft)]' },
+  ocr: { icon: ScanText, label: 'OCR', color: 'text-[var(--danger)] bg-[var(--accent-soft)]' },
 };
 
 function slotMeta(slot: string) {
   return (
-    SLOT_ICONS[slot] || { icon: Settings2, label: '模型', color: 'text-white/60 bg-white/[0.06]' }
+    SLOT_ICONS[slot] || { icon: Settings2, label: '模型', color: 'text-[var(--ink-2)] bg-[var(--glass-bg-hover)]' }
   );
 }
 
@@ -98,6 +100,7 @@ export default function ModelsSettingsPage() {
   const defaultApiBase = getDefaultApiBase();
   const [pwSaving, setPwSaving] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [fontScale, setFontScale] = useState<FontScale>('standard');
   const [prefMode, setPrefMode] = useState<'standard' | 'deep_interactive'>('standard');
   const [prefAudio, setPrefAudio] = useState(true);
   const [prefNarr, setPrefNarr] = useState(true);
@@ -118,6 +121,9 @@ export default function ModelsSettingsPage() {
       setRole('学生');
     }
     setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+    const fs = getFontScale();
+    setFontScale(fs);
+    applyFontScale(fs);
     setPrefMode(localStorage.getItem('pref_classroom_mode') === 'deep_interactive' ? 'deep_interactive' : 'standard');
     setPrefAudio(localStorage.getItem('pref_classroom_audio') !== '0');
     setPrefNarr(localStorage.getItem('pref_export_narration') !== '0');
@@ -315,30 +321,30 @@ export default function ModelsSettingsPage() {
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <a
-              href="/dashboard"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 text-sm hover:text-white hover:border-amber-400/40 transition-colors"
+              onClick={() => appNavigate('/dashboard')} role="button" style={{ cursor: 'pointer' }}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--glass-bg)] text-[var(--ink-2)] text-sm hover:text-[var(--ink)] hover:border-[var(--accent-soft-2)] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" /> 返回工作台
             </a>
-            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center">
-              <Settings2 className="w-5 h-5 text-amber-400" />
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft-2)] border border-[var(--accent-soft-2)] flex items-center justify-center">
+              <Settings2 className="w-5 h-5 text-[var(--accent)]" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white">设置</h1>
-              <p className="text-white/45 text-sm">账号 · 外观 · 偏好 · 模型插槽</p>
+              <h1 className="text-2xl font-bold text-[var(--ink)]">设置</h1>
+              <p className="text-[var(--ink-3)] text-sm">账号 · 外观 · 偏好 · 模型插槽</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowAdd((v) => !v)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#2A1600] text-sm font-medium transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-2)] text-[var(--on-accent)] text-sm font-medium transition-colors"
             >
               <Plus className="w-4 h-4" />
               添加 provider
             </button>
             <button
               onClick={handleReload}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/[0.1] bg-white/[0.03] text-white/70 text-sm hover:text-white hover:border-white/25 transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--glass-bg)] text-[var(--ink-2)] text-sm hover:text-[var(--ink)] hover:border-[var(--line-strong)] transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               重新加载
@@ -347,25 +353,25 @@ export default function ModelsSettingsPage() {
         </div>
 
         {/* 热生效提示 */}
-        <div className="mt-5 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 leading-relaxed">
+        <div className="mt-5 rounded-xl border border-[var(--accent-soft-2)] bg-[var(--accent-soft)] px-4 py-3 text-sm text-[var(--ink-2)] leading-relaxed">
           修改即热生效，无需重启 / 无需改代码：切换槽位或保存 provider 后，后续请求立即按新绑定解析模型；
           密钥推荐用环境变量（api_key_env）管理，页面只展示脱敏值。
         </div>
 
         {/* ═══ 账号 ═══ */}
-        <div className="mt-8 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+        <div className="mt-8 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
           <div className="flex items-center gap-2 mb-4">
-            <User className="w-4 h-4 text-amber-400" />
-            <div className="text-sm text-white/70 font-medium">账号</div>
+            <User className="w-4 h-4 text-[var(--accent)]" />
+            <div className="text-sm text-[var(--ink-2)] font-medium">账号</div>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <div className="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08]">
-              <span className="text-white/45 text-xs mr-2">当前用户</span>
-              <span className="text-white font-medium">{username}</span>
+            <div className="px-3.5 py-2 rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)]">
+              <span className="text-[var(--ink-3)] text-xs mr-2">当前用户</span>
+              <span className="text-[var(--ink)] font-medium">{username}</span>
             </div>
-            <div className="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08]">
-              <span className="text-white/45 text-xs mr-2">角色</span>
-              <span className="text-amber-300 font-medium">{role || '学生'}</span>
+            <div className="px-3.5 py-2 rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)]">
+              <span className="text-[var(--ink-3)] text-xs mr-2">角色</span>
+              <span className="text-[var(--accent)] font-medium">{role || '学生'}</span>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -380,14 +386,14 @@ export default function ModelsSettingsPage() {
                 value={f.v}
                 onChange={(e) => f.set(e.target.value)}
                 placeholder={f.ph}
-                className="rounded-lg bg-white/[0.05] border border-white/[0.1] px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400/50"
+                className="rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"
               />
             ))}
           </div>
           <button
             onClick={handleChangePassword}
             disabled={pwSaving}
-            className="mt-3 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-[#2A1600] text-sm font-semibold transition-colors"
+            className="mt-3 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-2)] disabled:opacity-50 text-[var(--on-accent)] text-sm font-semibold transition-colors"
           >
             {pwSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
             修改密码
@@ -395,13 +401,13 @@ export default function ModelsSettingsPage() {
         </div>
 
         {/* ═══ 服务器地址（App 联网） ═══ */}
-        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+        <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
           <div className="flex items-center gap-2 mb-2">
-            <Globe className="w-4 h-4 text-amber-400" />
-            <div className="text-sm text-white/70 font-medium">服务器地址</div>
+            <Globe className="w-4 h-4 text-[var(--accent)]" />
+            <div className="text-sm text-[var(--ink-2)] font-medium">服务器地址</div>
           </div>
-          <p className="text-xs text-white/40 leading-relaxed mb-3">
-            手机 App 联网用：填后端 API 地址（例如 <span className="font-mono text-amber-300/80">https://api.example.com/api</span>）。
+          <p className="text-xs text-[var(--ink-3)] leading-relaxed mb-3">
+            手机 App 联网用：填后端 API 地址（例如 <span className="font-mono text-[var(--accent)]">https://api.example.com/api</span>）。
             留空则使用安装包内置地址。修改后立即生效，无需重装。
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -409,7 +415,7 @@ export default function ModelsSettingsPage() {
               value={apiBaseInput}
               onChange={(e) => setApiBaseInput(e.target.value)}
               placeholder={defaultApiBase}
-              className="flex-1 rounded-lg bg-white/[0.05] border border-white/[0.1] px-3 py-2.5 text-sm text-white font-mono outline-none focus:border-amber-400/50"
+              className="flex-1 rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)] px-3 py-2.5 text-sm text-[var(--ink)] font-mono outline-none focus:border-[var(--accent)]"
             />
             <button
               onClick={() => {
@@ -418,7 +424,7 @@ export default function ModelsSettingsPage() {
                 showToast('ok', apiBaseInput.trim() ? '服务器地址已保存' : '已恢复默认服务器地址');
                 setTimeout(() => setApiBaseSaved(false), 2000);
               }}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#2A1600] text-sm font-semibold transition-colors"
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-2)] text-[var(--on-accent)] text-sm font-semibold transition-colors"
             >
               {apiBaseSaved ? <CheckCircle2 className="w-4 h-4" /> : null}
               {apiBaseSaved ? '已保存' : '保存'}
@@ -429,34 +435,34 @@ export default function ModelsSettingsPage() {
                 setApiBaseInput('');
                 showToast('ok', '已恢复默认服务器地址');
               }}
-              className="px-4 py-2.5 rounded-lg border border-white/[0.1] bg-white/[0.03] text-white/70 text-sm hover:text-white hover:border-white/25 transition-colors"
+              className="px-4 py-2.5 rounded-lg border border-[var(--line)] bg-[var(--glass-bg)] text-[var(--ink-2)] text-sm hover:text-[var(--ink)] hover:border-[var(--line-strong)] transition-colors"
             >
               恢复默认
             </button>
           </div>
-          <p className="mt-2 text-[11px] text-white/30 font-mono">
+          <p className="mt-2 text-[11px] text-[var(--ink-4)] font-mono">
             当前：{apiBaseInput || defaultApiBase || '/api'}
           </p>
         </div>
 
         {/* ═══ 界面热更新 ═══ */}
-        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+        <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
           <div className="flex items-center gap-2 mb-2">
-            <RefreshCw className="w-4 h-4 text-amber-400" />
-            <div className="text-sm text-white/70 font-medium">界面热更新</div>
+            <RefreshCw className="w-4 h-4 text-[var(--accent)]" />
+            <div className="text-sm text-[var(--ink-2)] font-medium">界面热更新</div>
           </div>
-          <p className="text-xs text-white/40 leading-relaxed mb-3">
-            开启后，发布新界面会自动同步到 App，<span className="text-amber-300/80">无需重新安装</span>。
+          <p className="text-xs text-[var(--ink-3)] leading-relaxed mb-3">
+            开启后，发布新界面会自动同步到 App，<span className="text-[var(--accent)]">无需重新安装</span>。
             服务端发布命令：<span className="font-mono">node mobile/publish-ui.js</span>
           </p>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <div className="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08]">
-              <span className="text-white/45 text-xs mr-2">界面版本</span>
-              <span className="text-white font-mono">{uiVersion}</span>
+            <div className="px-3.5 py-2 rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)]">
+              <span className="text-[var(--ink-3)] text-xs mr-2">界面版本</span>
+              <span className="text-[var(--ink)] font-mono">{uiVersion}</span>
             </div>
-            <div className="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08]">
-              <span className="text-white/45 text-xs mr-2">当前来源</span>
-              <span className={remoteUi ? 'text-amber-300 font-medium' : 'text-white/70 font-medium'}>
+            <div className="px-3.5 py-2 rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)]">
+              <span className="text-[var(--ink-3)] text-xs mr-2">当前来源</span>
+              <span className={remoteUi ? 'text-[var(--accent)] font-medium' : 'text-[var(--ink-2)] font-medium'}>
                 {remoteUi ? '线上（可热更）' : '安装包内置'}
               </span>
             </div>
@@ -468,7 +474,7 @@ export default function ModelsSettingsPage() {
                 const r = await pullLatestUi();
                 setOtaMsg(r.message);
               }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#2A1600] text-sm font-semibold transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-2)] text-[var(--on-accent)] text-sm font-semibold transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               立即同步最新界面
@@ -480,27 +486,27 @@ export default function ModelsSettingsPage() {
                 setOtaEnabled(next);
                 showToast('ok', next ? '已开启界面自动更新' : '已关闭界面自动更新');
               }}
-              className="px-4 py-2 rounded-lg border border-white/[0.1] bg-white/[0.03] text-white/70 text-sm hover:text-white hover:border-white/25 transition-colors"
+              className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--glass-bg)] text-[var(--ink-2)] text-sm hover:text-[var(--ink)] hover:border-[var(--line-strong)] transition-colors"
             >
               {otaOn ? '关闭自动更新' : '开启自动更新'}
             </button>
             {remoteUi && (
               <button
                 onClick={() => switchToBundledUi()}
-                className="px-4 py-2 rounded-lg border border-white/[0.1] bg-white/[0.03] text-white/70 text-sm hover:text-white hover:border-white/25 transition-colors"
+                className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--glass-bg)] text-[var(--ink-2)] text-sm hover:text-[var(--ink)] hover:border-[var(--line-strong)] transition-colors"
               >
                 使用内置界面
               </button>
             )}
           </div>
-          {otaMsg && <p className="mt-2 text-xs text-amber-200/80">{otaMsg}</p>}
+          {otaMsg && <p className="mt-2 text-xs text-[var(--accent)]">{otaMsg}</p>}
         </div>
 
         {/* ═══ 外观 ═══ */}
-        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+        <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
           <div className="flex items-center gap-2 mb-4">
-            {theme === 'dark' ? <Moon className="w-4 h-4 text-amber-400" /> : <Sun className="w-4 h-4 text-amber-400" />}
-            <div className="text-sm text-white/70 font-medium">外观</div>
+            {theme === 'dark' ? <Moon className="w-4 h-4 text-[var(--accent)]" /> : <Sun className="w-4 h-4 text-[var(--accent)]" />}
+            <div className="text-sm text-[var(--ink-2)] font-medium">外观</div>
           </div>
           <div className="flex gap-3">
             {([['dark', '夜间', Moon], ['light', '白天', Sun]] as const).map(([key, label, Icon]) => (
@@ -509,8 +515,8 @@ export default function ModelsSettingsPage() {
                 onClick={() => applyTheme(key)}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   theme === key
-                    ? 'bg-amber-500 text-[#2A1600] shadow-lg shadow-amber-500/25'
-                    : 'bg-white/[0.05] border border-white/[0.1] text-white/60 hover:text-white hover:border-white/25'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-lg shadow-[0_4px_16px_rgba(var(--accent-rgb),0.35)]'
+                    : 'bg-[var(--glass-bg-hover)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--ink)] hover:border-[var(--line-strong)]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -518,19 +524,41 @@ export default function ModelsSettingsPage() {
               </button>
             ))}
           </div>
+          <div className="mt-4">
+            <div className="text-sm text-[var(--ink-2)] font-medium mb-2">字体大小</div>
+            <div className="flex gap-2">
+              {FONT_SCALES.map((s) => (
+                <button
+                  key={s.key}
+                  onClick={() => {
+                    setFontScale(s.key);
+                    applyFontScale(s.key);
+                  }}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    fontScale === s.key
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                      : 'bg-[var(--glass-bg-hover)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-[var(--ink-3)] mt-2">调整后立即生效，会记住你的选择</p>
+          </div>
         </div>
 
         {/* ═══ 课堂与导出偏好 ═══ */}
-        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+        <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
           <div className="flex items-center gap-2 mb-4">
-            <Wrench className="w-4 h-4 text-amber-400" />
-            <div className="text-sm text-white/70 font-medium">课堂与导出偏好</div>
+            <Wrench className="w-4 h-4 text-[var(--accent)]" />
+            <div className="text-sm text-[var(--ink-2)] font-medium">课堂与导出偏好</div>
           </div>
           <div className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-sm text-white/80">课堂默认互动模式</div>
-                <div className="text-xs text-white/40">新建课堂时的默认选项，可随时更改</div>
+                <div className="text-sm text-[var(--ink-2)]">课堂默认互动模式</div>
+                <div className="text-xs text-[var(--ink-3)]">新建课堂时的默认选项，可随时更改</div>
               </div>
               <div className="flex gap-2">
                 {([['standard', '标准互动'], ['deep_interactive', '深度互动']] as const).map(([k, label]) => (
@@ -538,7 +566,7 @@ export default function ModelsSettingsPage() {
                     key={k}
                     onClick={() => { setPrefMode(k); savePref('pref_classroom_mode', k, `课堂默认模式已设为「${label}」`); }}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      prefMode === k ? 'bg-amber-500 text-[#2A1600]' : 'bg-white/[0.05] border border-white/[0.1] text-white/60 hover:text-white'
+                      prefMode === k ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'bg-[var(--glass-bg-hover)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--ink)]'
                     }`}
                   >
                     {label}
@@ -548,24 +576,24 @@ export default function ModelsSettingsPage() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-sm text-white/80">课堂旁白朗读</div>
-                <div className="text-xs text-white/40">进入课堂时是否默认开启 TTS 语音</div>
+                <div className="text-sm text-[var(--ink-2)]">课堂旁白朗读</div>
+                <div className="text-xs text-[var(--ink-3)]">进入课堂时是否默认开启 TTS 语音</div>
               </div>
               <button
                 onClick={() => { const v = !prefAudio; setPrefAudio(v); savePref('pref_classroom_audio', v ? '1' : '0', `旁白朗读已默认${v ? '开启' : '关闭'}`); }}
-                className={`w-28 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${prefAudio ? 'bg-amber-500 text-[#2A1600]' : 'bg-white/[0.05] border border-white/[0.1] text-white/60'}`}
+                className={`w-28 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${prefAudio ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'bg-[var(--glass-bg-hover)] border border-[var(--line)] text-[var(--ink-2)]'}`}
               >
                 {prefAudio ? '默认开启' : '默认关闭'}
               </button>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-sm text-white/80">课件导出默认配音</div>
-                <div className="text-xs text-white/40">导出 PPTX / HTML / MP4 时默认合成旁白语音</div>
+                <div className="text-sm text-[var(--ink-2)]">课件导出默认配音</div>
+                <div className="text-xs text-[var(--ink-3)]">导出 PPTX / HTML / MP4 时默认合成旁白语音</div>
               </div>
               <button
                 onClick={() => { const v = !prefNarr; setPrefNarr(v); savePref('pref_export_narration', v ? '1' : '0', `导出配音已默认${v ? '开启' : '关闭'}`); }}
-                className={`w-28 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${prefNarr ? 'bg-amber-500 text-[#2A1600]' : 'bg-white/[0.05] border border-white/[0.1] text-white/60'}`}
+                className={`w-28 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${prefNarr ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'bg-[var(--glass-bg-hover)] border border-[var(--line)] text-[var(--ink-2)]'}`}
               >
                 {prefNarr ? '默认开启' : '默认关闭'}
               </button>
@@ -574,21 +602,21 @@ export default function ModelsSettingsPage() {
         </div>
 
         {/* ═══ 数据与维护 ═══ */}
-        <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+        <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
           <div className="flex items-center gap-2 mb-4">
-            <Trash2 className="w-4 h-4 text-amber-400" />
-            <div className="text-sm text-white/70 font-medium">数据与维护</div>
+            <Trash2 className="w-4 h-4 text-[var(--accent)]" />
+            <div className="text-sm text-[var(--ink-2)] font-medium">数据与维护</div>
           </div>
           <div className="flex flex-wrap gap-3">
             <button
               onClick={handleMemoryMaintenance}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/[0.05] border border-white/[0.1] text-white/70 text-sm hover:text-white hover:border-amber-400/40 transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)] text-[var(--ink-2)] text-sm hover:text-[var(--ink)] hover:border-[var(--accent-soft-2)] transition-colors"
             >
               <RefreshCw className="w-4 h-4" /> 记忆维护
             </button>
             <button
               onClick={handleClearCache}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-red-400/30 text-red-300/80 text-sm hover:bg-red-400/10 transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--danger)] text-[var(--danger)] text-sm hover:bg-[var(--accent-soft)] transition-colors"
             >
               <Trash2 className="w-4 h-4" /> 清除本地缓存
             </button>
@@ -596,14 +624,14 @@ export default function ModelsSettingsPage() {
         </div>
 
         {/* ═══ 模型插槽 ═══ */}
-        <div className="mt-8 mb-3 text-sm text-white/70 font-medium">模型插槽</div>
+        <div className="mt-8 mb-3 text-sm text-[var(--ink-2)] font-medium">模型插槽</div>
 
         {/* 添加 provider 表单 */}
         {showAdd && (
-          <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+          <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
             <div className="flex items-center justify-between mb-4">
-              <div className="text-sm text-white/70 font-medium">新增 / 更新 provider</div>
-              <button onClick={() => setShowAdd(false)} className="text-white/40 hover:text-white">
+              <div className="text-sm text-[var(--ink-2)] font-medium">新增 / 更新 provider</div>
+              <button onClick={() => setShowAdd(false)} className="text-[var(--ink-3)] hover:text-[var(--ink)]">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -616,12 +644,12 @@ export default function ModelsSettingsPage() {
                 { key: 'api_key', label: 'API Key（直接填写，不推荐）', ph: 'sk-...' },
               ].map((f) => (
                 <div key={f.key}>
-                  <label className="block text-xs text-white/50 mb-1.5">{f.label}</label>
+                  <label className="block text-xs text-[var(--ink-3)] mb-1.5">{f.label}</label>
                   <input
                     value={(addForm as any)[f.key]}
                     onChange={(e) => setAddForm((p) => ({ ...p, [f.key]: e.target.value }))}
                     placeholder={f.ph}
-                    className="w-full rounded-lg bg-white/[0.05] border border-white/[0.1] px-3 py-2 text-sm text-white outline-none focus:border-amber-400/50"
+                    className="w-full rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"
                   />
                 </div>
               ))}
@@ -629,7 +657,7 @@ export default function ModelsSettingsPage() {
             <button
               onClick={handleAddProvider}
               disabled={savingProvider}
-              className="mt-4 flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-[#2A1600] text-sm font-medium transition-colors"
+              className="mt-4 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-2)] disabled:opacity-50 text-[var(--on-accent)] text-sm font-medium transition-colors"
             >
               {savingProvider ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
               保存 provider
@@ -638,16 +666,16 @@ export default function ModelsSettingsPage() {
         )}
 
         {/* 槽位表格 */}
-        <div className="mt-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/[0.07] flex items-center justify-between">
-            <div className="text-sm text-white/70 font-medium">槽位绑定（{slots.length}）</div>
-            {loading && <Loader2 className="w-4 h-4 text-white/40 animate-spin" />}
+        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--line)] flex items-center justify-between">
+            <div className="text-sm text-[var(--ink-2)] font-medium">槽位绑定（{slots.length}）</div>
+            {loading && <Loader2 className="w-4 h-4 text-[var(--ink-3)] animate-spin" />}
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-white/40 text-xs">
+                <tr className="text-[var(--ink-3)] text-xs">
                   <th className="text-left font-normal px-5 py-3">槽位</th>
                   <th className="text-left font-normal px-5 py-3">当前绑定</th>
                   <th className="text-left font-normal px-5 py-3">Base URL</th>
@@ -659,7 +687,7 @@ export default function ModelsSettingsPage() {
               <tbody>
                 {slots.length === 0 && !loading && (
                   <tr>
-                    <td colSpan={6} className="px-5 py-10 text-center text-white/35">
+                    <td colSpan={6} className="px-5 py-10 text-center text-[var(--ink-4)]">
                       暂无槽位配置，请检查 config/model_slots.yaml 或点击「重新加载」
                     </td>
                   </tr>
@@ -668,42 +696,42 @@ export default function ModelsSettingsPage() {
                   const meta = slotMeta(slot.slot);
                   const Icon = meta.icon;
                   return (
-                    <tr key={slot.slot} className="border-t border-white/[0.05] hover:bg-white/[0.02]">
+                    <tr key={slot.slot} className="border-t border-[var(--line)] hover:bg-[var(--glass-bg)]">
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2.5">
                           <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${meta.color}`}>
                             <Icon className="w-4 h-4" />
                           </div>
                           <div>
-                            <div className="text-white/90 font-medium">{slot.slot}</div>
-                            <div className="text-[10px] text-white/35">{meta.label}</div>
+                            <div className="text-[var(--ink)] font-medium">{slot.slot}</div>
+                            <div className="text-[10px] text-[var(--ink-4)]">{meta.label}</div>
                           </div>
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
                         {slot.error ? (
-                          <span className="text-red-300 text-xs">{slot.error}</span>
+                          <span className="text-[var(--danger)] text-xs">{slot.error}</span>
                         ) : (
-                          <span className="text-white/85">
-                            <span className="text-amber-300">{slot.provider}</span>
-                            <span className="text-white/30 mx-1">:</span>
+                          <span className="text-[var(--ink)]">
+                            <span className="text-[var(--accent)]">{slot.provider}</span>
+                            <span className="text-[var(--ink-4)] mx-1">:</span>
                             {slot.model}
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-white/50 text-xs font-mono max-w-[220px] truncate">
+                      <td className="px-5 py-3.5 text-[var(--ink-3)] text-xs font-mono max-w-[220px] truncate">
                         {slot.base_url || '—'}
                       </td>
-                      <td className="px-5 py-3.5 text-white/50 text-xs font-mono">{slot.api_key_masked || '—'}</td>
+                      <td className="px-5 py-3.5 text-[var(--ink-3)] text-xs font-mono">{slot.api_key_masked || '—'}</td>
                       <td className="px-5 py-3.5">
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-white/50">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--glass-bg-hover)] text-[var(--ink-3)]">
                           {slot.source || 'yaml'}
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <button
                           onClick={() => openSwitch(slot)}
-                          className="text-sm font-semibold px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#2A1600] shadow-lg shadow-amber-500/25 transition-colors"
+                          className="text-sm font-semibold px-5 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-2)] text-[var(--on-accent)] shadow-lg shadow-[0_4px_16px_rgba(var(--accent-rgb),0.35)] transition-colors"
                         >
                           切换
                         </button>
@@ -717,24 +745,24 @@ export default function ModelsSettingsPage() {
         </div>
 
         {/* provider 列表 */}
-        <div className="mt-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
-          <div className="text-sm text-white/70 font-medium mb-4">可用 provider（{providers.length}）</div>
+        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
+          <div className="text-sm text-[var(--ink-2)] font-medium mb-4">可用 provider（{providers.length}）</div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {providers.map((p) => (
-              <div key={p.name} className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+              <div key={p.name} className="rounded-xl border border-[var(--line)] bg-[var(--glass-bg)] px-4 py-3">
                 <div className="flex items-center justify-between">
-                  <div className="text-white/90 font-medium">{p.name}</div>
+                  <div className="text-[var(--ink)] font-medium">{p.name}</div>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded ${
-                      p.has_api_key ? 'bg-emerald-500/12 text-emerald-300' : 'bg-red-500/12 text-red-300'
+                      p.has_api_key ? 'bg-[var(--accent-soft)] text-[var(--ok)]' : 'bg-[var(--accent-soft)] text-[var(--danger)]'
                     }`}
                   >
                     {p.has_api_key ? '已配置密钥' : '缺密钥'}
                   </span>
                 </div>
-                <div className="text-xs text-white/45 font-mono mt-1.5 truncate">{p.base_url}</div>
+                <div className="text-xs text-[var(--ink-3)] font-mono mt-1.5 truncate">{p.base_url}</div>
                 {p.api_key_env ? (
-                  <div className="text-[11px] text-white/35 mt-1">env: {p.api_key_env}</div>
+                  <div className="text-[11px] text-[var(--ink-4)] mt-1">env: {p.api_key_env}</div>
                 ) : null}
               </div>
             ))}
@@ -750,7 +778,7 @@ export default function ModelsSettingsPage() {
           onClick={() => setSwitching(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border-2 border-amber-400/60 bg-[var(--panel)] p-6 shadow-[0_0_60px_rgba(245,158,11,0.35)]"
+            className="w-full max-w-md rounded-2xl border-2 border-[var(--accent)] bg-[var(--panel)] p-6 shadow-[var(--glow-strong)]"
             style={{ animation: 'modelSlotPop .18s ease-out' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -763,21 +791,21 @@ export default function ModelsSettingsPage() {
                   </span>
                 ); })()}
                 <div>
-                  <div className="text-white text-lg font-bold">切换槽位 · <span className="text-amber-300">{switching}</span></div>
-                  <div className="text-white/45 text-xs">{slotMeta(switching).label}能力</div>
+                  <div className="text-[var(--ink)] text-lg font-bold">切换槽位 · <span className="text-[var(--accent)]">{switching}</span></div>
+                  <div className="text-[var(--ink-3)] text-xs">{slotMeta(switching).label}能力</div>
                 </div>
               </div>
-              <button onClick={() => setSwitching(null)} className="text-white/40 hover:text-white">
+              <button onClick={() => setSwitching(null)} className="text-[var(--ink-3)] hover:text-[var(--ink)]">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-amber-200/80 text-xs mb-5 mt-2">保存后立即热生效，无需重启服务或修改代码。</p>
+            <p className="text-[var(--accent)] text-xs mb-5 mt-2">保存后立即热生效，无需重启服务或修改代码。</p>
 
-            <label className="block text-xs text-white/50 mb-1.5">provider</label>
+            <label className="block text-xs text-[var(--ink-3)] mb-1.5">provider</label>
             <select
               value={formProvider}
               onChange={(e) => setFormProvider(e.target.value)}
-              className="w-full rounded-lg bg-white/[0.06] border border-white/[0.12] px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400/50"
+              className="w-full rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line-strong)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"
             >
               {providers.map((p) => (
                 <option key={p.name} value={p.name} style={{ background: 'var(--panel)' }}>
@@ -786,15 +814,15 @@ export default function ModelsSettingsPage() {
               ))}
             </select>
 
-            <label className="block text-xs text-white/50 mt-4 mb-1.5">model</label>
+            <label className="block text-xs text-[var(--ink-3)] mt-4 mb-1.5">model</label>
             <input
               value={formModel}
               onChange={(e) => setFormModel(e.target.value)}
               placeholder="例如：mimo-v2.5-pro / deepseek-chat"
-              className="w-full rounded-lg bg-white/[0.06] border border-white/[0.12] px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400/50"
+              className="w-full rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line-strong)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"
             />
 
-            <div className="mt-3 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-[11px] text-white/45 leading-relaxed">
+            <div className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--glass-bg)] px-3 py-2.5 text-[11px] text-[var(--ink-3)] leading-relaxed">
               测试说明：保存后可在本页查看最新绑定（provider : model 与 base_url）；
               也可直接触发一次业务请求（如课件导出的 TTS / 对话问答）验证连通性。
               若 provider 显示「缺密钥」，请先在下方表单补充 api_key_env 或 api_key。
@@ -803,14 +831,14 @@ export default function ModelsSettingsPage() {
             <div className="flex gap-3 mt-5">
               <button
                 onClick={() => setSwitching(null)}
-                className="flex-1 rounded-lg border border-white/[0.12] py-2.5 text-sm text-white/70 hover:text-white transition-colors"
+                className="flex-1 rounded-lg border border-[var(--line-strong)] py-2.5 text-sm text-[var(--ink-2)] hover:text-[var(--ink)] transition-colors"
               >
                 取消
               </button>
               <button
                 onClick={handleSaveSlot}
                 disabled={savingSlot}
-                className="flex-1 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 py-2.5 text-sm font-semibold text-[#2A1600] flex items-center justify-center gap-2 transition-colors"
+                className="flex-1 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-2)] disabled:opacity-50 py-2.5 text-sm font-semibold text-[var(--on-accent)] flex items-center justify-center gap-2 transition-colors"
               >
                 {savingSlot ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 保存并生效
@@ -825,8 +853,8 @@ export default function ModelsSettingsPage() {
         <div
           className={`fixed bottom-6 right-6 z-[60] rounded-xl px-4 py-3 text-sm shadow-lg border ${
             toast.type === 'ok'
-              ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
-              : 'border-red-400/30 bg-red-500/15 text-red-200'
+              ? 'border-[var(--ok)] bg-[var(--accent-soft)] text-[var(--ok)]'
+              : 'border-[var(--danger)] bg-[var(--accent-soft)] text-[var(--danger)]'
           }`}
         >
           {toast.text}

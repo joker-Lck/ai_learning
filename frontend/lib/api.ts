@@ -4,6 +4,7 @@
  */
 
 import { getApiBase } from './api-base';
+import { appNavigate } from './app-nav';
 const DEFAULT_TIMEOUT = 30000; // 30s
 const MAX_RETRIES = 2;
 const RETRY_DELAY = 1000; // 1s base delay
@@ -45,11 +46,19 @@ class ApiClient {
     if (typeof window !== 'undefined' && localStorage.getItem('is_guest') === 'true') {
       throw new Error('游客模式无法使用此功能');
     }
+    // 长期登录：401 时不强制踢回登录页，仅清 token 提示重新登录
     this.setToken(null);
     if (typeof window !== 'undefined') {
-      window.location.href = '/';
+      try {
+        // 只在登录页/空 token 时跳登录，避免浏览中途被弹出
+        const path = window.location.pathname || '';
+        const onLogin = path === '/' || path.endsWith('/index.html') || path.includes('Login');
+        if (onLogin || !localStorage.getItem('auth_token')) {
+          appNavigate('/');
+        }
+      } catch {}
     }
-    throw new Error('认证已过期，请重新登录');
+    throw new Error('登录已过期，请重新登录');
   }
 
   /**
@@ -400,6 +409,7 @@ class ApiClient {
     onChunk: (chunk: string) => void,
     onDone: (data: { diagram?: any; example?: any }) => void,
     onError: (error: string) => void,
+    attachments?: any[],
   ) {
     const token = this.getToken();
     const controller = new AbortController();

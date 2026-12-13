@@ -1,9 +1,9 @@
 /* 启智 AI 学习助手 — PWA Service Worker
- * 目标：可安装 + 离线壳 + 导航回退，不缓存业务 API 动态数据。
+ * 界面热更新优先：HTML/JS 走网络，避免「版本号变了、界面还是旧的」。
  */
-const VERSION = 'qizhi-pwa-v1';
+const VERSION = 'qizhi-pwa-v3';
 const SHELL_CACHE = `${VERSION}-shell`;
-const STATIC_CACHE = `${VERSION}-static`;
+const RUN_CACHE = `${VERSION}-runtime`;
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_URLS = [
@@ -31,13 +31,27 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('qizhi-pwa-') && k !== SHELL_CACHE && k !== STATIC_CACHE)
+            .filter((k) => k.startsWith('qizhi-pwa-') && k !== SHELL_CACHE && k !== RUN_CACHE)
             .map((k) => caches.delete(k))
         )
       )
       .then(() => self.clients.claim())
   );
 });
+
+async function networkFirst(req) {
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) {
+      const copy = res.clone();
+      caches.open(RUN_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+    }
+    return res;
+  } catch {
+    const hit = await caches.match(req);
+    return hit || Response.error();
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -46,61 +60,47 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // API / WebSocket 代理不做缓存，始终走网络
+  // API 始终网络
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws/')) return;
 
-  // 页面导航：网络优先，失败回退离线壳
-  if (req.mode === 'navigate') {
+  // 页面 / /app 界面：网络优先
+  if (req.mode === 'navigate' || url.pathname.startsWith('/app')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          caches.open(RUN_CACHE).then((c) => c.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(() =>
-          caches.match(req).then((hit) => hit || caches.match(OFFLINE_URL))
-        )
+        .catch(() => caches.match(req).then((h) => h || caches.match(OFFLINE_URL)))
     );
     return;
   }
 
-  // 静态资源：缓存优先，后台更新
-  if (
-    req.destination === 'style' ||
-    req.destination === 'script' ||
-    req.destination === 'font' ||
-    req.destination === 'image' ||
-    req.destination === 'icon' ||
-    url.pathname.startsWith('/_next/static/')
-  ) {
+  // JS/CSS：网络优先，保证热更新能立刻生效
+  if (req.destination === 'style' || req.destination === 'script' || url.pathname.startsWith('/_next/')) {
+    event.respondWith(networkFirst(req));
+    return;
+  }
+
+  // 图片等：缓存优先
+  if (req.destination === 'image' || req.destination === 'font' || req.destination === 'icon') {
     event.respondWith(
       caches.match(req).then((hit) => {
-        const network = fetch(req)
+        const net = fetch(req)
           .then((res) => {
             if (res && res.ok) {
               const copy = res.clone();
-              caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+              caches.open(RUN_CACHE).then((c) => c.put(req, copy)).catch(() => {});
             }
             return res;
           })
           .catch(() => hit);
-        return hit || network;
+        return hit || net;
       })
     );
     return;
   }
 
-  // 其余 GET：网络优先，失败尝试缓存
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.ok && (res.type === 'basic' || res.type === 'default')) {
-          const copy = res.clone();
-          caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req))
-  );
+  event.respondWith(networkFirst(req));
 });

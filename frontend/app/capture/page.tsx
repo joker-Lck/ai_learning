@@ -1,5 +1,7 @@
 'use client';
 
+import { appNavigate } from '@/lib/app-nav';
+
 /**
  * 随身采集 — 手机拍板书/讲义/错题/笔记 → AI 识别 → 结构化 → 入知识库
  *
@@ -147,12 +149,13 @@ export default function CapturePage() {
         {/* 头部 */}
         <div className="flex items-center gap-3 mb-6">
           <button
-            onClick={() => router.push('/dashboard')}
-            className="w-9 h-9 rounded-lg border flex items-center justify-center"
+            onClick={() => appNavigate('/dashboard')}
+            className="flex items-center gap-1 px-2.5 py-2 rounded-lg border shrink-0 text-sm"
             style={{ borderColor: 'var(--line)', color: 'var(--ink-2)' }}
             aria-label="返回工作台"
           >
             <ArrowLeft className="w-4 h-4" />
+            <span>返回</span>
           </button>
           <div className="flex-1">
             <div className="tech-kicker">{'// QUICK CAPTURE'}</div>

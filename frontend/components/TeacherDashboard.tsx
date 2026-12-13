@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/stores';
 import UserSession from '@/lib/user-session';
+import { appNavigate } from '@/lib/app-nav';
 import { FullBackground } from '@/components/shared/BackgroundEffects';
 import ThemeToggle from '@/components/shared/ThemeToggle';
 import StudentMonitorView from '@/components/teacher/StudentMonitorView';
@@ -77,7 +78,7 @@ export default function TeacherDashboard() {
 
   const handleLogout = () => {
     logout();
-    window.location.href = '/';
+    appNavigate('/');
   };
 
   // 按 group 分组
@@ -156,7 +157,7 @@ export default function TeacherDashboard() {
             <p className="text-[10px] text-white/25">{UserSession.roleLabel(user?.role)}</p>
           </div>
           <a
-            href="/settings/models"
+            onClick={() => appNavigate('/settings/models')} role="button" style={{ cursor: 'pointer' }}
             className="p-1.5 rounded-lg text-white/25 hover:text-amber-400 hover:bg-amber-400/10 transition-colors"
             title="设置"
           >

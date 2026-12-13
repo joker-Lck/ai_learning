@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/stores';
 import api from '@/lib/api';
 import { appNavigate } from '@/lib/app-nav';
+import { MobileInput, readInput } from '@/components/shared/MobileInput';
+import { getCurrentUiVersion } from '@/lib/ota-update';
 import {
   GraduationCap, Eye, EyeOff, User, Lock, Mail,
   ArrowRight, Cpu, ShieldCheck, Zap,
@@ -37,6 +39,8 @@ export default function LoginPage() {
   const regUsernameRef = useRef<HTMLInputElement>(null);
   const regPasswordRef = useRef<HTMLInputElement>(null);
   const regEmailRef = useRef<HTMLInputElement>(null);
+  const loginUserRef = useRef<HTMLInputElement>(null);
+  const loginPassRef = useRef<HTMLInputElement>(null);
 
   const readRegForm = () => {
     const u = (regUsernameRef.current?.value || regUsername || '').trim();
@@ -58,14 +62,18 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username || !password) { setError('请输入用户名和密码'); return; }
+    const loginUser = (loginUserRef.current?.value || username || '').trim();
+    const loginPass = loginPassRef.current?.value || password || '';
+    setUsername(loginUser);
+    setPassword(loginPass);
+    if (!loginUser || !loginPass) { setError('请输入用户名和密码'); return; }
     setLoading(true); setError('');
 
     // 清除旧的游客标志
     localStorage.removeItem('is_guest');
 
     try {
-      const res: any = await api.login(username, password);
+      const res: any = await api.login(loginUser, loginPass);
       const token = res.token || res.access_token;
       const user = res.user;
       if (token && user) {
@@ -85,7 +93,7 @@ export default function LoginPage() {
         try {
           const profileRes: any = await api.getProfile();
           const hasProfile = profileRes?.success && profileRes?.data?.has_profile;
-          appNavigate(hasProfile ? '/dashboard' : '/assessment-quiz');
+          appNavigate('/dashboard');
         } catch {
           appNavigate('/dashboard');
         }
@@ -124,7 +132,7 @@ export default function LoginPage() {
           if (userRole === 'teacher' || userRole === 'admin') {
             appNavigate('/teacher');
           } else {
-            appNavigate('/assessment-quiz');
+            appNavigate('/dashboard');
           }
         } else {
           // 兜底：手动调用登录
@@ -149,7 +157,7 @@ export default function LoginPage() {
       if (res.success && res.token) {
         login(res.user, res.token);
         sessionStorage.removeItem('new_user_register');
-        appNavigate('/assessment-quiz');
+        appNavigate('/dashboard');
         return;
       }
       setError(res.message || '自动登录失败，请手动输入密码登录');
@@ -190,7 +198,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-3">
             {/* 像素风 Logo */}
             <div
-              className="w-9 h-9 grid grid-cols-3 grid-rows-3 gap-[2px] p-[3px] border border-[var(--accent)]"
+              className="brand-logo w-9 h-9 grid grid-cols-3 grid-rows-3 gap-[2px] p-[3px] border border-[var(--accent)]"
               style={{ boxShadow: 'var(--glow)' }}
               aria-hidden="true"
             >
@@ -369,10 +377,13 @@ export default function LoginPage() {
                         <label className={labelCls}><span className="text-[var(--accent)]">01</span> 用户名 / USERNAME</label>
                         <div className="relative group">
                           <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[var(--accent)] transition-colors" />
-                          <input
+                          <MobileInput
+                            ref={loginUserRef}
                             type="text"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
+                            name="username"
+                            autoComplete="username"
+                            defaultValue=""
+                            onValue={(v) => setUsername(v)}
                             placeholder="请输入用户名"
                             className={inputCls}
                           />
@@ -383,10 +394,13 @@ export default function LoginPage() {
                         <label className={labelCls}><span className="text-[var(--accent)]">02</span> 密码 / PASSWORD</label>
                         <div className="relative group">
                           <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[var(--accent)] transition-colors" />
-                          <input
+                          <MobileInput
+                            ref={loginPassRef}
                             type={showPassword ? 'text' : 'password'}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            name="current-password"
+                            autoComplete="current-password"
+                            defaultValue=""
+                            onValue={(v) => setPassword(v)}
                             placeholder="请输入密码"
                             className={inputCls}
                           />
@@ -488,14 +502,13 @@ export default function LoginPage() {
                         <label className={labelCls}><span className="text-[var(--accent)]">02</span> 用户名 / USERNAME</label>
                         <div className="relative group">
                           <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[var(--accent)] transition-colors" />
-                          <input
+                          <MobileInput
                             ref={regUsernameRef}
                             type="text"
                             name="username"
                             autoComplete="username"
-                            value={regUsername}
-                            onChange={(e) => setRegUsername(e.target.value)}
-                            onInput={(e) => setRegUsername((e.target as HTMLInputElement).value)}
+                            defaultValue=""
+                            onValue={(v) => setRegUsername(v)}
                             placeholder="3-20 个字符"
                             className={inputCls}
                           />
@@ -506,14 +519,13 @@ export default function LoginPage() {
                         <label className={labelCls}><span className="text-[var(--accent)]">03</span> 密码 / PASSWORD</label>
                         <div className="relative group">
                           <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[var(--accent)] transition-colors" />
-                          <input
+                          <MobileInput
                             ref={regPasswordRef}
                             type="password"
                             name="new-password"
                             autoComplete="new-password"
-                            value={regPassword}
-                            onChange={(e) => setRegPassword(e.target.value)}
-                            onInput={(e) => setRegPassword((e.target as HTMLInputElement).value)}
+                            defaultValue=""
+                            onValue={(v) => setRegPassword(v)}
                             placeholder="至少 6 位"
                             className={inputCls}
                           />
@@ -524,14 +536,13 @@ export default function LoginPage() {
                         <label className={labelCls}><span className="text-[var(--accent)]">04</span> 邮箱 / EMAIL（可选）</label>
                         <div className="relative group">
                           <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[var(--accent)] transition-colors" />
-                          <input
+                          <MobileInput
                             ref={regEmailRef}
                             type="email"
                             name="email"
                             autoComplete="email"
-                            value={regEmail}
-                            onChange={(e) => setRegEmail(e.target.value)}
-                            onInput={(e) => setRegEmail((e.target as HTMLInputElement).value)}
+                            defaultValue=""
+                            onValue={(v) => setRegEmail(v)}
                             placeholder="your@email.com"
                             className={inputCls}
                           />
@@ -570,7 +581,7 @@ export default function LoginPage() {
                 {/* 底部状态 */}
                 <div className="mt-6 pt-4 border-t border-[var(--line)] flex items-center justify-between">
                   <p className="text-[10px] font-mono text-[var(--ink-4)] tracking-[0.18em]">
-                    POWERED BY MULTI-AGENT AI
+                    UI {getCurrentUiVersion()} · POWERED BY MULTI-AGENT AI
                   </p>
                   <p className="text-[10px] font-mono text-[var(--accent)] tracking-[0.18em]">
                     ENCRYPTED · LOCAL

@@ -1,5 +1,7 @@
 'use client';
 
+import { appNavigate } from '@/lib/app-nav';
+
 /**
  * 沉浸式互动课堂 — /classroom 独立路由
  * 左侧大舞台（16:9）+ 右侧聊天栏 + 底部场景时间轴与播放控制
@@ -316,7 +318,7 @@ export default function ClassroomPage() {
       <div className="min-h-screen bg-[var(--bg)]">
         <div className="px-4 sm:px-6 pt-4">
           <a
-            href="/dashboard"
+            onClick={() => appNavigate('/dashboard')} role="button" style={{ cursor: 'pointer' }}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 text-sm hover:text-white hover:border-amber-400/40 transition-colors"
           >
             ← 返回工作台
@@ -350,7 +352,7 @@ export default function ClassroomPage() {
             ← 返回
           </button>
           <a
-            href="/dashboard"
+            onClick={() => appNavigate('/dashboard')} role="button" style={{ cursor: 'pointer' }}
             className="px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 text-white/60 text-sm hover:text-white hover:border-amber-400/30 transition-colors shrink-0"
           >
             工作台

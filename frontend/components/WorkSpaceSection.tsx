@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, memo, useMemo } from 'react';
+import { useState, useEffect, useCallback, memo, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -18,10 +18,10 @@ import type { ModuleType, NavigationContext } from './modules/types';
 import { computeRadarData } from '@/lib/radar';
 import { DashboardBackground } from './shared/BackgroundEffects';
 import ThemeToggle from './shared/ThemeToggle';
-import ContinueBar from './shared/ContinueBar';
 import MarkdownRenderer from '@/components/shared/MarkdownRenderer';
 import api from '@/lib/api';
 import UserSession from '@/lib/user-session';
+import { getCurrentUiVersion } from '@/lib/ota-update';
 import { appNavigate } from '@/lib/app-nav';
 
 interface WorkSpaceSectionProps {
@@ -123,6 +123,44 @@ const DashboardRadarChart = memo(function DashboardRadarChart({ profile }: { pro
   }, []);
 
   // AI 评定
+  // 进入工作台即展示规则评分雷达；若无 AI 缓存则后台自动评定，无需手动点击
+  const autoEvaluatedRef = useRef(false);
+  useEffect(() => {
+    if (autoEvaluatedRef.current || aiScores) return;
+    autoEvaluatedRef.current = true;
+    const t = window.setTimeout(() => {
+      handleEvaluateSilent();
+    }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleEvaluateSilent = async () => {
+    try {
+      const res: any = await api.evaluateProfile();
+      if (res.success && res.data?.scores) {
+        const s = res.data.scores;
+        const clamp = (v: any) => Math.max(1, Math.min(5, Number(v) || 3));
+        const scores = {
+          knowledge_base: clamp(s.knowledge_base),
+          cognitive_style: clamp(s.cognitive_style),
+          learning_goals: clamp(s.learning_goals),
+          interest_areas: clamp(s.interest_areas),
+          preferred_resources: clamp(s.preferred_resources),
+          learning_history: clamp(s.learning_history),
+          weak_points: clamp(s.weak_points),
+          learning_breadth: clamp(s.learning_breadth),
+          learning_stage: clamp(s.learning_stage),
+        };
+        setAiScores(scores);
+        setAiReasoning(s.reasoning || '');
+        localStorage.setItem(getRadarCacheKey(), JSON.stringify({ scores, reasoning: s.reasoning, ts: Date.now() }));
+      }
+    } catch {
+      /* 静默失败，保留规则评分 */
+    }
+  };
+
   const handleEvaluate = async () => {
     setEvaluating(true);
     try {
@@ -186,22 +224,58 @@ const DashboardRadarChart = memo(function DashboardRadarChart({ profile }: { pro
           {evaluating ? '评定中...' : 'AI 评定'}
         </button>
       </div>
-      <div style={{ height: 240 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <RadarChart cx="50%" cy="50%" outerRadius="65%" data={data}>
-            <PolarGrid stroke="rgb(var(--white-rgb) / 0.06)" />
-            <PolarAngleAxis dataKey="dimension" tick={{ fill: 'rgb(var(--white-rgb) / 0.45)', fontSize: 11 }} />
-            <PolarRadiusAxis angle={30} domain={[0, 5]} tick={false} axisLine={false} />
-            <Radar name="能力值" dataKey="value" stroke="var(--accent-2)" fill="var(--accent-2)" fillOpacity={0.15} strokeWidth={1.5} />
-          </RadarChart>
-        </ResponsiveContainer>
+      {/* 自绘 SVG 雷达图：不依赖图表库，手机端稳定显示 */}
+      <div className="w-full" style={{ height: 210 }}>
+        <svg viewBox="0 0 220 210" width="100%" height="100%" role="img" aria-label="学习能力雷达图">
+          {(() => {
+            const cx = 110, cy = 105, R = 72, n = Math.max(data.length, 3);
+            const pt = (i: number, r: number) => {
+              const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+              return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
+            };
+            const ring = (r: number) =>
+              Array.from({ length: n }, (_, i) => pt(i, r).join(',')).join(' ');
+            const poly = data.map((d, i) => pt(i, (Math.max(0, Math.min(5, (d.value ?? 0))) / 5) * R).join(',')).join(' ');
+            return (
+              <>
+                {[0.25, 0.5, 0.75, 1].map((k) => (
+                  <polygon key={k} points={ring(R * k)} fill="none" stroke="rgb(var(--white-rgb) / 0.12)" strokeWidth="1" />
+                ))}
+                {Array.from({ length: n }, (_, i) => {
+                  const [x, y] = pt(i, R);
+                  return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgb(var(--white-rgb) / 0.1)" strokeWidth="1" />;
+                })}
+                <polygon points={poly} fill="var(--accent-2)" fillOpacity="0.22" stroke="var(--accent-2)" strokeWidth="1.5" />
+                {data.map((d, i) => {
+                  const [x, y] = pt(i, (Math.max(0, Math.min(5, (d.value ?? 0))) / 5) * R);
+                  const [lx, ly] = pt(i, R + 18);
+                  return (
+                    <g key={d.dimension}>
+                      <circle cx={x} cy={y} r="2.5" fill="var(--accent-2)" />
+                      <text
+                        x={lx}
+                        y={ly}
+                        textAnchor="middle"
+                        dominantBaseline="middle"
+                        fontSize="8"
+                        fill="rgb(var(--white-rgb) / 0.55)"
+                      >
+                        {d.dimension}
+                      </text>
+                    </g>
+                  );
+                })}
+              </>
+            );
+          })()}
+        </svg>
       </div>
       <div className="grid grid-cols-3 gap-1.5 mt-2">
         {data.map(d => (
           <div key={d.dimension} className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-white/[0.03]">
             <div className="w-1 h-1 rounded-full bg-purple-400" />
             <span className="text-[10px] text-white/35 flex-1 truncate">{d.dimension}</span>
-            <span className="text-[10px] font-medium text-purple-400">{d.value}</span>
+            <span className="text-[10px] font-medium text-purple-400">{(d.value ?? 0)}</span>
           </div>
         ))}
       </div>
@@ -427,8 +501,9 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
   return (
     <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-8 mb-6">
       <div className="min-w-0">
-        <div className="tech-kicker mb-2">
-          {`// ${new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' })} · WORKSPACE`}
+        <div className="tech-kicker mb-2 flex items-center gap-2 flex-wrap">
+          <span>{`// ${new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' })} · WORKSPACE`}</span>
+          <span className="text-[9px] px-1.5 py-0.5 rounded border border-[var(--line)] text-[var(--accent)] font-mono" id="ui-ver-badge">UI {getCurrentUiVersion()}</span>
         </div>
         <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)] mb-1.5 tracking-wide">{greeting}，{username}</h1>
         <p className="text-sm text-[var(--ink-2)] mb-4">{weak ? `上次你在「${weak}」这里停下的，继续吧？` : '准备好开始今天的学习了吗？'}</p>
@@ -453,10 +528,11 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
       <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 flex-wrap">
         <ThemeToggle />
         <a
-          href="/settings/models"
+          onClick={() => appNavigate('/settings/models')}
+          role="button"
           title="设置"
           className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-sm border border-[var(--line)] text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
-          style={{ background: 'var(--glass-bg)', color: 'var(--ink-2)' }}
+          style={{ background: 'var(--glass-bg)', color: 'var(--ink-2)', cursor: 'pointer' }}
         >
           <Settings2 className="w-3.5 h-3.5" />
           <span className="mobile-hide-sm">设置</span>
@@ -923,17 +999,15 @@ function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType
     { label: '知识库', desc: '文档上传 · 混合检索', icon: Database, moduleId: 'rag' as ModuleType },
     { label: '沉浸式课堂', desc: 'AI 师生 · 白板 · 互动模拟', icon: PlayCircle, href: '/classroom' },
     { label: 'PBL 项目学习', desc: '里程碑推进 · AI 导师陪跑', icon: FlaskConical, href: '/pbl' },
-    { label: '课件导出', desc: 'PPTX / 离线HTML / MP4', icon: Download, href: '/courseware-export' },
     { label: '班级考试', desc: '加入班级 · 在线作答 · 定时交卷', icon: ClipboardList, href: '/exam' },
     { label: '随身采集', desc: '拍板书/讲义/错题 · AI 入知识库', icon: Camera, href: '/capture' },
-    { label: '手写笔记', desc: '触控手写 · 关联讲解 · 多端同步', icon: PenLine, href: '/notes' },
   ];
   return (
     <div className="mb-6">
       <div className="flex items-center gap-3 mb-3">
         <div className="tech-kicker">{'// MODULES'}</div>
         <div className="flex-1 h-px" style={{ background: 'var(--line)' }} />
-        <div className="tech-mono text-[10px] tracking-[0.18em] text-[var(--ink-3)]">14 ONLINE</div>
+        <div className="tech-mono text-[10px] tracking-[0.18em] text-[var(--ink-3)]">12 ONLINE</div>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {quickItems.map((item, i) => {
@@ -944,7 +1018,7 @@ function QuickStartCard({ onNavigateModule }: { onNavigateModule: (m: ModuleType
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04, duration: 0.3 }}
-              onClick={() => ('href' in item && item.href ? router.push(item.href) : onNavigateModule((item as { moduleId: ModuleType }).moduleId))}
+              onClick={() => ('href' in item && item.href ? appNavigate(item.href) : onNavigateModule((item as { moduleId: ModuleType }).moduleId))}
               className="group text-left tech-card tech-card-hover overflow-hidden"
             >
               {/* 窗口标题栏 */}
@@ -1118,7 +1192,8 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
   useEffect(() => {
     if (UserSession.isGuest()) return;
     const key = UserSession.userScopedKey('onboarding_done');
-    if (!localStorage.getItem(key)) {
+    // 注册后不打扰：默认跳过引导问卷
+    if (false && !localStorage.getItem(key)) {
       setShowOnboarding(true);
     }
   }, []);
@@ -1283,7 +1358,6 @@ export default memo(function WorkSpaceSection({ onNavigateModule }: WorkSpaceSec
       <main className="flex-1 overflow-y-auto h-screen relative z-10" data-workspace-scroll>
         <div className="px-4 sm:px-8 pt-5 sm:pt-7 pb-8 max-w-[1200px] mx-auto">
           <Header profile={profile} stats={stats} />
-          <ContinueBar />
           <QuickStartCard onNavigateModule={onNavigateModule} />
 
           <div className="flex flex-col lg:flex-row gap-5 lg:gap-6 mt-5" style={{ minHeight: 'auto' }}>

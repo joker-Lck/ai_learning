@@ -4,6 +4,7 @@ import {
   Brain, FileText, GitBranch, FileCode, Video, Sparkles, Code, BookOpen, Library,
   Loader2, CheckCircle, ChevronDown, ChevronUp, Maximize2, Play,
 } from 'lucide-react';
+import { MobileInput, readInput } from '@/components/shared/MobileInput';
 import { useState, memo, useEffect, useRef } from 'react';
 import api from '@/lib/api';
 import type { ResourceItem } from './types';
@@ -311,12 +312,12 @@ export default memo(function ResourcesModule({
   }, [subject]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3 sm:space-y-6">
       {/* 标签页切换 */}
       <div className="flex items-center gap-1 p-1 glass rounded-xl w-fit">
         <button
           onClick={() => setActiveTab('ai')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+          className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-sm font-medium transition-all ${
             activeTab === 'ai'
               ? 'bg-purple-500/20 text-purple-400 border border-purple-400/30'
               : 'text-white/40 hover:text-white/60'
@@ -327,7 +328,7 @@ export default memo(function ResourcesModule({
         </button>
         <button
           onClick={() => setActiveTab('video')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+          className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-sm font-medium transition-all ${
             activeTab === 'video'
               ? 'bg-purple-500/20 text-purple-400 border border-purple-400/30'
               : 'text-white/40 hover:text-white/60'
@@ -338,7 +339,7 @@ export default memo(function ResourcesModule({
         </button>
         <button
           onClick={() => setActiveTab('book')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+          className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-sm font-medium transition-all ${
             activeTab === 'book'
               ? 'bg-purple-500/20 text-purple-400 border border-purple-400/30'
               : 'text-white/40 hover:text-white/60'
@@ -357,25 +358,25 @@ export default memo(function ResourcesModule({
 
       {/* AI 资源生成标签页 */}
       {activeTab === 'ai' && (
-        <div className="space-y-8">
-          <h3 className="text-3xl font-bold text-white">AI 资源生成</h3>
+        <div className="space-y-3 sm:space-y-6">
+          <h3 className="text-lg sm:text-2xl font-bold text-white">AI 资源生成</h3>
 
       <div className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
           <div>
-            <label className="block text-base font-medium text-white/60 mb-2">学科</label>
-            <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)}
-              className="w-full px-4 py-3 glass-input text-white placeholder:text-white/20 rounded-lg text-base focus:outline-none" />
+            <label className="block text-xs sm:text-base font-medium text-white/60 mb-2">学科</label>
+            <MobileInput type="text" defaultValue={subject} onValue={setSubject}
+              className="w-full px-3 sm:px-4 py-2.5 sm:py-3 glass-input text-white placeholder:text-white/20 rounded-lg text-sm sm:text-base focus:outline-none" />
           </div>
           <div>
-            <label className="block text-base font-medium text-white/60 mb-2">主题</label>
-            <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)}
-              className="w-full px-4 py-3 glass-input text-white placeholder:text-white/20 rounded-lg text-base focus:outline-none" />
+            <label className="block text-xs sm:text-base font-medium text-white/60 mb-2">主题</label>
+            <MobileInput type="text" defaultValue={topic} onValue={setTopic}
+              className="w-full px-3 sm:px-4 py-2.5 sm:py-3 glass-input text-white placeholder:text-white/20 rounded-lg text-sm sm:text-base focus:outline-none" />
           </div>
         </div>
 
         <div>
-          <label className="block text-base font-medium text-white/60 mb-3">资源类型</label>
+          <label className="block text-xs sm:text-base font-medium text-white/60 mb-3">资源类型</label>
           <div className="flex flex-wrap gap-3">
             {[
               { id: 'document', label: ' 文档', icon: FileText },
@@ -402,7 +403,7 @@ export default memo(function ResourcesModule({
         </div>
 
         <div>
-          <label className="block text-base font-medium text-white/60 mb-2">难度级别</label>
+          <label className="block text-xs sm:text-base font-medium text-white/60 mb-2">难度级别</label>
           <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}
             className="w-full px-4 py-3 glass-input text-white rounded-lg text-base focus:outline-none [&>option]:bg-[var(--panel)] [&>option]:text-white">
             <option value="beginner">初级</option>

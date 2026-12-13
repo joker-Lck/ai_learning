@@ -7,11 +7,24 @@ import { checkUiUpdate, isOtaEnabled } from '@/lib/ota-update';
 export default function OtaBoot() {
   useEffect(() => {
     if (!isOtaEnabled()) return;
-    // 延迟 1s，避开首屏渲染
-    const t = window.setTimeout(() => {
+
+    const run = () => {
       checkUiUpdate({ silent: true }).catch(() => {});
-    }, 1000);
-    return () => clearTimeout(t);
+    };
+
+    // 延迟 1s，避开首屏渲染
+    const t = window.setTimeout(run, 1000);
+    // 从后台回到前台 / 可见时再检查
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        window.setTimeout(run, 300);
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
   return null;
 }

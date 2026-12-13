@@ -34,7 +34,7 @@ export default function QuizHistoryPanel() {
 
   if (detail) {
     return (
-      <div className="p-6 max-w-2xl mx-auto">
+      <div className="p-3 sm:p-6 max-w-2xl mx-auto">
         <button onClick={() => setDetail(null)} className="mb-4 text-sm text-white/50 hover:text-white/80 flex items-center gap-1">
           ← 返回列表
         </button>
@@ -92,7 +92,7 @@ export default function QuizHistoryPanel() {
   }
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-3 sm:p-6 max-w-2xl mx-auto">
       <h3 className="text-sm font-medium text-white/60 mb-4">做题历史（{sessions.length} 次）</h3>
       <div className="space-y-2">
         {sessions.map(s => (

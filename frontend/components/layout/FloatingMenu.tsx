@@ -40,7 +40,7 @@ export default function FloatingMenu() {
       {/* 品牌标识 */}
       <div className="flex items-center gap-2 sm:gap-2.5 mr-1 sm:mr-2">
         <div
-          className="w-8 h-8 grid grid-cols-3 grid-rows-3 gap-[2px] p-[2px] border border-[var(--accent)]"
+          className="brand-logo w-8 h-8 grid grid-cols-3 grid-rows-3 gap-[2px] p-[2px] border border-[var(--accent)]"
           aria-hidden="true"
         >
           {Array.from({ length: 9 }).map((_, i) => (
@@ -70,10 +70,11 @@ export default function FloatingMenu() {
             <span className="text-xs font-mono tracking-[0.08em] text-[var(--ink-2)] max-w-[64px] sm:max-w-none truncate">{display}</span>
           </div>
           <a
-            href="/settings/models"
+            onClick={() => appNavigate('/settings/models')}
+            role="button"
             title="设置"
             className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-sm border border-[var(--line)] text-xs font-mono tracking-[0.12em] uppercase transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
-            style={{ background: 'var(--glass-bg)', backdropFilter: 'blur(12px)', color: 'var(--ink-2)' }}
+            style={{ background: 'var(--glass-bg)', backdropFilter: 'blur(12px)', color: 'var(--ink-2)', cursor: 'pointer' }}
           >
             <Settings2 className="w-3.5 h-3.5" />
             <span className="mobile-hide-sm">设置</span>

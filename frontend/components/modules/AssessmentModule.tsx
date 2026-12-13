@@ -43,8 +43,8 @@ export default memo(function AssessmentModule({
   addAnalysisFiles, removeAnalysisFile, formatFileSize, getFileIcon, handleAnalyze,
 }: AssessmentModuleProps) {
   return (
-    <div className="space-y-8">
-      <h3 className="text-3xl font-bold text-white">学习效果评估</h3>
+    <div className="space-y-3 sm:space-y-6">
+      <h3 className="text-lg sm:text-2xl font-bold text-white">学习效果评估</h3>
 
       {/* Tab 切换 */}
       <div className="flex gap-2 p-1 border-b border-glass">
@@ -94,7 +94,7 @@ export default memo(function AssessmentModule({
                     </p>
                   </div>
                   <div className="text-center">
-                    <div className="text-3xl font-bold">{assessment.overall_score ?? '--'}</div>
+                    <div className="text-2xl sm:text-3xl font-bold">{assessment.overall_score ?? '--'}</div>
                     <p className="text-white/70 text-[10px] mt-0.5">满分 100</p>
                   </div>
                 </div>
@@ -393,7 +393,7 @@ export default memo(function AssessmentModule({
             onDragOver={(e) => { e.preventDefault(); setAnalysisDragOver(true); }}
             onDragLeave={() => setAnalysisDragOver(false)}
             onClick={() => (analysisFileInputRef as any).current?.click()}
-            className={`rounded-xl border-2 border-dashed p-6 text-center cursor-pointer transition-colors ${
+            className={`rounded-xl border-2 border-dashed p-4 sm:p-6 text-center cursor-pointer transition-colors ${
               analysisDragOver ? 'border-purple-400/40 bg-cyan-400/5' : 'border-white/[0.06] bg-white/[0.02] hover:border-white/[0.12]'
             }`}
           >

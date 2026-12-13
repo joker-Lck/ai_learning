@@ -1,5 +1,7 @@
 'use client';
 
+import { appNavigate } from '@/lib/app-nav';
+
 /**
  * 手写笔记 — 触控手写 → 笔迹存档 → 可选 OCR 文本 → 关联讲解内容 → 入知识库
  *
@@ -178,7 +180,7 @@ export default function NotesPage() {
       <div className="max-w-[1100px] mx-auto px-4 py-6">
         <div className="flex items-center gap-3 mb-6">
           <button
-            onClick={() => router.push('/dashboard')}
+            onClick={() => appNavigate('/dashboard')}
             className="w-9 h-9 rounded-lg border flex items-center justify-center"
             style={{ borderColor: 'var(--line)', color: 'var(--ink-2)' }}
             aria-label="返回工作台"
