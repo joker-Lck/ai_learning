@@ -2,6 +2,7 @@ package com.qizhi.aiteaching
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -152,6 +153,8 @@ class MainActivity : ComponentActivity() {
 
         // 剪贴板 JS 桥（http 下 navigator.clipboard 受限）
         wv.addJavascriptInterface(ClipboardBridge(this), "AndroidClipboard")
+        // 安装权限询问桥（点更新时先弹系统询问）
+        wv.addJavascriptInterface(InstallBridge(this), "AndroidInstall")
 
         wv.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -365,10 +368,38 @@ class MainActivity : ComponentActivity() {
         if (wv != null && wv.canGoBack()) wv.goBack() else super.onBackPressed()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 从安装权限设置页返回后，自动继续安装
+        ApkInstallReceiver.resumePendingInstall(this)
+    }
+
     override fun onDestroy() {
         webView?.destroy()
         webView = null
         super.onDestroy()
+    }
+
+    /** 安装权限询问桥：网页点更新时先询问，授权后自动装 */
+    class InstallBridge(private val activity: Activity) {
+        @JavascriptInterface
+        fun canInstall(): Boolean = ApkInstallReceiver.canInstall(activity)
+
+        @JavascriptInterface
+        fun requestPermission() {
+            activity.runOnUiThread {
+                try {
+                    if (!ApkInstallReceiver.canInstall(activity)) {
+                        // 复用安装询问框
+                        val intent = Intent(
+                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:${activity.packageName}")
+                        )
+                        activity.startActivity(intent)
+                    }
+                } catch (_: Exception) {}
+            }
+        }
     }
 
     /** 剪贴板桥：http 页面 navigator.clipboard 受限，走原生 */

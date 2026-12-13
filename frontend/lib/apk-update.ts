@@ -127,6 +127,15 @@ export function downloadAndInstall(release: ApkRelease): void {
     // 不提前写入版本号——只有 Android 壳注入的 __APK_VERSION__ 才是已安装凭据
     localStorage.removeItem(SKIP_KEY);
   } catch {}
+  // 先询问「允许安装未知应用」权限（Android 壳弹系统式询问框）
+  try {
+    const bridge = (window as any).AndroidInstall;
+    if (bridge && typeof bridge.canInstall === 'function' && !bridge.canInstall()) {
+      bridge.requestPermission();
+      // 授权后壳层会自动继续安装，此处不直接下载，避免下载完装不了
+      return;
+    }
+  } catch {}
   // 相对路径补全为服务器绝对地址，避免变成 https://localhost/...
   let url = release.apk_url || '';
   try {
