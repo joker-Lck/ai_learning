@@ -18,12 +18,21 @@ export interface ApkRelease {
 const APK_VER_KEY = 'qizhi_apk_version';
 const SKIP_KEY = 'qizhi_update_skip';
 
+/**
+ * 已安装 APK 版本：
+ *  1. 优先取 Android 壳注入的 window.__APK_VERSION__（真实 versionName）
+ *  2. 其次 localStorage（下载更新时记录）
+ *  3. 拿不到（旧壳）按 1.0.0 处理，让服务器新版本能弹出提示
+ */
 export function getInstalledApkVersion(): string {
   try {
-    return localStorage.getItem(APK_VER_KEY) || (process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0');
-  } catch {
-    return process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0';
-  }
+    const injected = (window as any).__APK_VERSION__;
+    if (typeof injected === 'string' && /^[\d.]+$/.test(injected)) return injected;
+    const saved = localStorage.getItem(APK_VER_KEY);
+    // 旧版误把 Web 版本（8.x）写进 localStorage，忽略之
+    if (saved && /^[12]\./.test(saved)) return saved;
+  } catch {}
+  return '1.0.0';
 }
 
 export function parseVersion(v: string): number[] {

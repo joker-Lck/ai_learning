@@ -258,6 +258,13 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 splash.visibility = TextView.GONE
+                // 注入真实 APK 版本号，供界面更新检测使用
+                val ver = try {
+                    packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+                } catch (_: Exception) {
+                    "1.0.0"
+                }
+                view?.evaluateJavascript("window.__APK_VERSION__ = '$ver';", null)
                 // 注入剪贴板兜底（navigator.clipboard 不可用时走原生桥）
                 view?.evaluateJavascript(
                     """
