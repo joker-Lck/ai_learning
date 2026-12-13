@@ -136,7 +136,12 @@ export function downloadAndInstall(release: ApkRelease): void {
     }
   } catch {}
   if (typeof window !== 'undefined' && url) {
-    // 新开标签下载，不把当前页面跳走
+    // 优先走 WebView 的 DownloadListener（Android 壳接管下载并拉起安装）
+    try {
+      window.location.href = url;
+      return;
+    } catch {}
+    // 兜底：新标签下载
     const w = window.open(url, '_blank', 'noopener,noreferrer');
     if (!w) {
       try {

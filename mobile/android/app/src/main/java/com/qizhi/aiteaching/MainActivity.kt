@@ -2,6 +2,7 @@ package com.qizhi.aiteaching
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -12,13 +13,16 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.MediaStore
 import android.view.Gravity
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.DownloadListener
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -296,6 +300,30 @@ class MainActivity : ComponentActivity() {
                     """.trimIndent(),
                     null
                 )
+            }
+        }
+
+        // 下载监听：APK 等文件下载完成后自动拉起安装/打开
+        wv.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            try {
+                val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType) ?: "download.bin"
+                val req = DownloadManager.Request(Uri.parse(url)).apply {
+                    setTitle(fileName)
+                    setDescription("正在下载…")
+                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                    if (!userAgent.isNullOrEmpty()) addRequestHeader("User-Agent", userAgent)
+                    if (mimeType.isNullOrEmpty()) setMimeType("application/octet-stream") else setMimeType(mimeType)
+                }
+                val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                val id = dm.enqueue(req)
+                Toast.makeText(this, "已开始下载 $fileName", Toast.LENGTH_SHORT).show()
+                // APK 下载完成后拉起安装
+                if (mimeType == "application/vnd.android.package-archive" || url.endsWith(".apk")) {
+                    ApkInstallReceiver.register(this, dm, id)
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this, "下载失败：${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
 
