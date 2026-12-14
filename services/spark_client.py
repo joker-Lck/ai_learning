@@ -182,6 +182,9 @@ class MiMoClient:
                 **self._thinking_kwargs(),
             )
 
+            if not getattr(response, "choices", None):
+                error(f"MiMo 模型无返回结果 (model={model})")
+                return "错误: 模型无返回结果，请稍后重试"
             msg = response.choices[0].message
             content = msg.content or ""
             # 推理模型：content 为空或过短时从 reasoning_content 提取
@@ -250,7 +253,7 @@ class MiMoClient:
                             answer_lines = [l for l in lines if not any(l.startswith(s) for s in reasoning_starters) and len(l) > 15]
                             content = answer_lines[-1] if answer_lines else (lines[-1] if lines else "")
             if not content:
-                error(f"MiMo 模型返回空内容 (model={model}, finish_reason={response.choices[0].finish_reason})")
+                error(f"MiMo 模型返回空内容 (model={model}, finish_reason={(response.choices[0].finish_reason if response.choices else '?')})")
             return content
 
         except Exception as e:
@@ -293,6 +296,9 @@ class MiMoClient:
                 max_tokens=max_tokens,
                 temperature=temperature,
             )
+            if not getattr(response, "choices", None):
+                error(f"MiMo 视觉模型无返回结果 (model={model})")
+                return "错误: 模型无返回结果，请稍后重试"
             msg = response.choices[0].message
             content = msg.content or ""
             if not content and hasattr(msg, 'reasoning_content') and msg.reasoning_content:

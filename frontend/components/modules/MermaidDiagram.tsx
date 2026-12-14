@@ -9,6 +9,38 @@ interface MermaidDiagramProps {
 let mermaidInstance: any = null;
 let mermaidId = 0;
 
+/**
+ * 清洗 Mermaid 语法：AI 生成的图表常混入中文破折号箭头、全角符号、
+ * 节点标签里的特殊字符，导致解析失败。这里统一修复。
+ */
+function sanitizeMermaid(input: string): string {
+  let s = input;
+  // 代码围栏
+  s = s.replace(/^```(?:mermaid)?\s*/i, '').replace(/```\s*$/, '');
+  // 中文/全角箭头 → 标准 -->
+  s = s.replace(/[—–─]{1,3}\s*>/g, '-->');
+  s = s.replace(/→/g, '-->');
+  s = s.replace(/←/g, '<--');
+  s = s.replace(/⇒/g, '==>');
+  // 全角冒号/竖线在边标签里
+  s = s.replace(/\|([^|\n]*)\|/g, (_m, label: string) => {
+    const clean = String(label).replace(/["“”]/g, "'").replace(/[：]/g, ':');
+    return `|"${clean}"|`;
+  });
+  // 节点文本里的双引号、换行
+  s = s.replace(/\[([^\]\n]*)\]/g, (_m, label: string) => {
+    const clean = String(label).replace(/["“”]/g, "'").replace(/\s+/g, ' ').trim();
+    return `[${clean}]`;
+  });
+  s = s.replace(/\{([^\}\n]*)\}/g, (_m, label: string) => {
+    const clean = String(label).replace(/["“”]/g, "'").replace(/\s+/g, ' ').trim();
+    return `{${clean}}`;
+  });
+  // 去掉行尾多余空格
+  s = s.split('\n').map((l) => l.replace(/\s+$/, '')).join('\n');
+  return s.trim();
+}
+
 async function getMermaid() {
   if (!mermaidInstance) {
     const mermaid = (await import('mermaid')).default;
@@ -44,7 +76,8 @@ export default function MermaidDiagram({ chart }: MermaidDiagramProps) {
       try {
         const mermaid = await getMermaid();
         const id = `mermaid-${++mermaidId}`;
-        const { svg: renderedSvg } = await mermaid.render(id, chart);
+        const safeChart = sanitizeMermaid(chart);
+        const { svg: renderedSvg } = await mermaid.render(id, safeChart);
         if (!cancelled) {
           setSvg(renderedSvg);
           setError(null);
