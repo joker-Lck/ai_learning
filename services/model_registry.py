@@ -1,4 +1,4 @@
-﻿"""
+"""
 模型插槽注册中心 — 换模型只改 config/model_slots.yaml（或调 API），不改代码
 
 设计对齐 OpenMAIC 的 provider/slot 配置：
@@ -74,9 +74,17 @@ class SlotBinding:
     api_key: str
     source: str = "yaml"  # yaml | env-fallback
 
+    @staticmethod
+    def mask_key(key: str) -> str:
+        """脱敏密钥：只保留 sk- 前缀，其余全部星号（不暴露尾部字符）"""
+        if not key:
+            return ""
+        if len(key) <= 6:
+            return "*" * len(key)
+        return key[:3] + "*" * (len(key) - 3)
+
     def masked(self) -> dict[str, Any]:
-        key = self.api_key
-        shown = (key[:4] + "..." + key[-3:]) if len(key) > 10 else ("*" * len(key) if key else "")
+        shown = self.mask_key(self.api_key)
         return {
             "slot": self.slot,
             "provider": self.provider,
@@ -303,8 +311,29 @@ class ModelRegistry:
         if fallback_api_key_env:
             prov["fallback_api_key_env"] = fallback_api_key_env.strip()
         if api_key:
-            warning(f"provider [{name}] 直接写入了 api_key 明文，存在泄露风险，建议改用 api_key_env")
-            prov["api_key"] = api_key
+            # 安全加固：明文密钥绝不落盘到 yaml，改为写入本地 .env（不进 git）
+            env_name = (api_key_env or f"{name.strip().upper().replace('-', '_')}_API_KEY").strip()
+            prov["api_key_env"] = env_name
+            try:
+                env_path = os.path.join(_BASE_DIR, ".env")
+                line = f"{env_name}={api_key.strip()}\n"
+                existing = ""
+                if os.path.exists(env_path):
+                    with open(env_path, "r", encoding="utf-8") as f:
+                        existing = f.read()
+                import re as _re
+                if _re.search(rf"^{_re.escape(env_name)}=.*$", existing, flags=_re.M):
+                    existing = _re.sub(rf"^{_re.escape(env_name)}=.*$", line.rstrip("\n"), existing, flags=_re.M)
+                    with open(env_path, "w", encoding="utf-8") as f:
+                        f.write(existing)
+                else:
+                    with open(env_path, "a", encoding="utf-8") as f:
+                        f.write(line)
+                os.environ[env_name] = api_key.strip()
+                info(f"provider [{name}] 密钥已写入 .env 变量 {env_name}（不明文落 yaml）")
+            except Exception as e:
+                warning(f"写入 .env 失败，密钥仅本次会话生效: {e}")
+                os.environ[env_name] = api_key.strip()
         cfg.setdefault("providers", {})[name.strip()] = prov
         self._save()
         self.invalidate_clients()
