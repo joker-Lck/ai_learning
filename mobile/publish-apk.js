@@ -48,6 +48,19 @@ function main() {
   const ver = version || bump(prev.version || '1.0.0');
   const versionCode = code || (Number(prev.version_code) || 1) + 1;
 
+  // 自动把版本号同步进 build.gradle，保证 APK 自身 versionName/versionCode 一致
+  try {
+    const gradlePath = path.join(ROOT, 'mobile', 'android', 'app', 'build.gradle');
+    let gradle = fs.readFileSync(gradlePath, 'utf8');
+    gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+    gradle = gradle.replace(/versionName\s+"[^"]*"/, `versionName "${ver}"`);
+    fs.writeFileSync(gradlePath, gradle, 'utf8');
+    console.log('build.gradle 已同步版本 ->', ver, `(code ${versionCode})`);
+    console.log('注意：请重新构建 APK（gradlew assembleDebug）后再发布，否则安装包仍是旧版本号');
+  } catch (e) {
+    console.warn('同步 build.gradle 失败:', e && e.message);
+  }
+
   fs.copyFileSync(APK, path.join(DEST, 'qizhi.apk'));
   const size = (fs.statSync(APK).size / 1024 / 1024).toFixed(1) + 'MB';
   const meta = {
