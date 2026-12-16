@@ -1,0 +1,45 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Microsoft YaHei,36,&H00FFFFFF,&H00FFFFFF,&HA0000000,&H80000000,0,0,0,0,100,100,0.2,0,1,1.5,0.6,2,60,60,56,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.40,0:00:05.90,Sub,,0,0,0,,启智，面向移动终端的
+AI 学习平台。
+Dialogue: 0,0:00:13.40,0:00:18.90,Sub,,0,0,0,,登录后进入学习工作台
+十二个模块一屏直达。
+Dialogue: 0,0:00:38.40,0:00:43.90,Sub,,0,0,0,,看到好板书，掏出手机就拍，自动识别
+提取知识点，直接进知识库。
+Dialogue: 0,0:01:06.40,0:01:11.90,Sub,,0,0,0,,有问题随时问，AI 辅
+导用你自己的资料作答。
+Dialogue: 0,0:01:28.40,0:01:33.90,Sub,,0,0,0,,输入学科主题，一键生成讲解文档
+还能导出 Word。
+Dialogue: 0,0:02:06.40,0:02:11.90,Sub,,0,0,0,,学完就练，AI 针对性出题
+即时判分、给出解析。
+Dialogue: 0,0:02:36.40,0:02:41.90,Sub,,0,0,0,,学习画像、路径规划
+学情分析全程伴随。
+Dialogue: 0,0:02:56.40,0:03:01.90,Sub,,0,0,0,,拍过的板书、传过的资料
+都在知识库里统一检索。
+Dialogue: 0,0:03:08.40,0:03:13.90,Sub,,0,0,0,,针对教育场景，团队自研 LEAR
+可信检索增强方法。
+Dialogue: 0,0:03:20.40,0:03:25.90,Sub,,0,0,0,,让 AI 回答有据可查、检索更准
+评估更懂学习成效。
+Dialogue: 0,0:03:32.40,0:03:37.90,Sub,,0,0,0,,沉浸式课堂把知识点
+变成可交互的讲解。
+Dialogue: 0,0:03:52.40,0:03:57.90,Sub,,0,0,0,,项目式学习按里程碑推进
+AI 导师全程陪跑。
+Dialogue: 0,0:04:13.40,0:04:18.90,Sub,,0,0,0,,作业支持拍照交卷，
+手写答案自动识别。
+Dialogue: 0,0:04:39.40,0:04:44.90,Sub,,0,0,0,,教师端智能命题组卷，逐题预览
+一键发布。
+Dialogue: 0,0:04:58.40,0:05:03.90,Sub,,0,0,0,,手写主观题自动批改
+教师复核把关。
+Dialogue: 0,0:05:24.40,0:05:29.90,Sub,,0,0,0,,启智，让学习记录成为学习力。
+感谢观看。

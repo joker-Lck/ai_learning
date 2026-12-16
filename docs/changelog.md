@@ -1,5 +1,35 @@
 # 版本变更日志
 
+## v9.3.0 — 移动学习能力（随身采集 / 手写笔记 / 多设备接续）+ 区域赛初赛提交材料
+
+### 新增 — 随身采集（`/capture`，`backend/api/capture.py`）
+- 手机拍摄板书/讲义/笔记/错题 → RapidOCR（PP-OCRv6）+ 视觉模型兜底识别 → AI 结构化（标题/摘要/知识点）→ 落盘 `uploads/captures/` → `rag_kb.add_document` 入知识库
+- 端点：`POST /api/capture/ingest`、`GET /list`、`GET /{id}`、`GET /{id}/image`、`POST /{id}/review`、`DELETE /{id}`
+- 前端 `/capture` 页：`capture="environment"` 调起后置摄像头（CSP 禁用 getUserMedia）、相册选择、类型选择（板书/讲义/笔记/错题）、识别结果展示、待复习挂载
+- 数据表：`ai_rag_knowledge.capture_items`
+
+### 新增 — 手写笔记（`/notes`，`backend/api/notes.py`）
+- 触控手写笔迹（归一化 0-100 矢量点阵，可回放/撤销/导出 PNG）+ 可选 OCR 文本 + 关联讲解资源 + 入知识库
+- 组件 `frontend/components/notes/HandwritingPad.tsx`（Pointer Events 画板，五色笔/粗细/撤销/清屏）
+- 端点：`POST /api/notes`、`GET /list`、`GET /{id}`、`PUT /{id}`、`POST /{id}/review`、`DELETE /{id}`
+- 数据表：`ai_rag_knowledge.handwriting_notes`
+
+### 新增 — 多设备接续（`/api/sync`，`services/sync_service.py`）
+- 最后学习位置 + 待复习清单（去重、上限 50 条）云端同步，`device_id` 标识来源设备
+- 工作台 `ContinueBar`：「继续上次学习」一键接力 + 待复习角标（自定义条目 + SM-2 到期错题同面板）
+- 前端 `frontend/lib/sync.ts`：防抖上报（500ms）+ `userScopedKey` 本地缓存兜底
+- 端点：`GET/PUT /api/sync/state`、`POST /api/sync/review`、`DELETE /api/sync/review/{id}`
+- 数据表：`ai_profiles.learning_state`
+
+### 新增 — 区域赛初赛提交材料（`提交材料/`）
+- 项目计划书（项目概述/技术方案/项目计划，团队核心算法 LEAR 仅作概述级披露）
+- Beta 版程序（脱敏源代码 zip + Android APK + 运行说明，安全自检：无 .env/私钥）
+- 展示视频素材与录制流水线（MuMu 录屏 + TTS 旁白 + 字幕）
+
+### 修复
+- `app/settings/models/page.tsx`：`useBundledUi` 动作函数在回调中调用触发 `react-hooks/rules-of-hooks` Error，阻断 `next build`（改为导入别名 `switchToBundledUi`）
+- README 标题笔误「个性化学习学习资源系统」→「个性化学习资源系统」，品牌统一为「启智（QIZHI.AI）」
+
 ## v9.2.0 — 前端界面重构（暗黑复古科技主题 + 昼夜双主题）+ 品牌更名「启智」
 
 ### 重构 — 前端整体换肤

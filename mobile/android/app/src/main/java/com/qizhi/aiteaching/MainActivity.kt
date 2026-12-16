@@ -400,6 +400,58 @@ class MainActivity : ComponentActivity() {
                 } catch (_: Exception) {}
             }
         }
+
+        /** 启动 APK 下载，返回 downloadId（网页据此轮询进度） */
+        @JavascriptInterface
+        fun startDownload(url: String?): String {
+            return try {
+                if (url.isNullOrBlank()) return "-1"
+                val dm = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                val fileName = "qizhi-${System.currentTimeMillis()}.apk"
+                val req = DownloadManager.Request(Uri.parse(url)).apply {
+                    setTitle("启智AI 更新")
+                    setDescription("正在下载更新包…")
+                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                    setMimeType("application/vnd.android.package-archive")
+                }
+                val id = dm.enqueue(req)
+                ApkInstallReceiver.register(activity, dm, id)
+                id.toString()
+            } catch (_: Exception) {
+                "-1"
+            }
+        }
+
+        /** 查询下载状态：{"status":"running|success|failed|unknown","progress":0-100} */
+        @JavascriptInterface
+        fun getDownloadStatus(downloadId: String?): String {
+            return try {
+                val id = downloadId?.toLongOrNull() ?: return "{\"status\":\"unknown\",\"progress\":0}"
+                val dm = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                val q = DownloadManager.Query().setFilterById(id)
+                val cursor = dm.query(q)
+                cursor.use {
+                    if (it.moveToFirst()) {
+                        val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                        val done = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                        val progress = if (total > 0) ((done * 100) / total).toInt() else 0
+                        val s = when (status) {
+                            DownloadManager.STATUS_SUCCESSFUL -> "success"
+                            DownloadManager.STATUS_FAILED -> "failed"
+                            DownloadManager.STATUS_PAUSED -> "paused"
+                            else -> "running"
+                        }
+                        "{\"status\":\"$s\",\"progress\":$progress}"
+                    } else {
+                        "{\"status\":\"unknown\",\"progress\":0}"
+                    }
+                }
+            } catch (_: Exception) {
+                "{\"status\":\"unknown\",\"progress\":0}"
+            }
+        }
     }
 
     /** 剪贴板桥：http 页面 navigator.clipboard 受限，走原生 */

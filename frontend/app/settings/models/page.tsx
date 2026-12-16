@@ -97,6 +97,8 @@ export default function ModelsSettingsPage() {
   const [otaOn, setOtaOn] = useState(true);
   const [remoteUi, setRemoteUi] = useState(false);
   const [otaMsg, setOtaMsg] = useState('');
+  const [apkVer, setApkVer] = useState('—');
+  const [apkMsg, setApkMsg] = useState('');
   const defaultApiBase = getDefaultApiBase();
   const [pwSaving, setPwSaving] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -129,6 +131,7 @@ export default function ModelsSettingsPage() {
     setPrefNarr(localStorage.getItem('pref_export_narration') !== '0');
     setApiBaseInput(localStorage.getItem('api_base_url') || '');
     setUiVersion(getCurrentUiVersion());
+    import('@/lib/apk-update').then((m) => setApkVer(m.getInstalledApkVersion())).catch(() => {});
     setOtaOn(isOtaEnabled());
     setRemoteUi(isRemoteUi());
     checkUiUpdate({ silent: true })
@@ -500,6 +503,39 @@ export default function ModelsSettingsPage() {
             )}
           </div>
           {otaMsg && <p className="mt-2 text-xs text-[var(--accent)]">{otaMsg}</p>}
+
+          {/* App 安装包更新 */}
+          <div className="mt-4 pt-4 border-t border-[var(--line)]">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <div className="px-3.5 py-2 rounded-lg bg-[var(--glass-bg-hover)] border border-[var(--line)]">
+                <span className="text-[var(--ink-3)] text-xs mr-2">App 版本</span>
+                <span className="text-[var(--ink)] font-mono">{apkVer}</span>
+              </div>
+              <button
+                onClick={async () => {
+                  setApkMsg('正在检查更新…');
+                  try {
+                    const { checkApkUpdate } = await import('@/lib/apk-update');
+                    const r = await checkApkUpdate();
+                    if (r.hasUpdate && r.release) {
+                      setApkMsg(`发现新版本 v${r.release.version}，请返回工作台按提示更新`);
+                      showToast('ok', `发现新版本 v${r.release.version}`);
+                    } else {
+                      setApkMsg('已是最新版本');
+                      showToast('ok', '已是最新版本');
+                    }
+                  } catch {
+                    setApkMsg('检查失败，请稍后重试');
+                  }
+                }}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-2)] text-[var(--on-accent)] text-sm font-semibold transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" />
+                检查 App 更新
+              </button>
+            </div>
+            {apkMsg && <p className="mt-2 text-xs text-[var(--accent)]">{apkMsg}</p>}
+          </div>
         </div>
 
         {/* ═══ 外观 ═══ */}

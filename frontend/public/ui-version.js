@@ -1,1 +1,1 @@
-window.__QIZHI_UI_VERSION__ = "1.0.56";
+window.__QIZHI_UI_VERSION__ = "1.0.58";

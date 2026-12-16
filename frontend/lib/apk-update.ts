@@ -122,6 +122,19 @@ export async function checkApkUpdate(): Promise<UpdateCheckResult> {
   return { hasUpdate: true, required, release, installed, reason };
 }
 
+/** 计算 APK 完整下载地址 */
+export function getDownloadUrl(release: ApkRelease): string {
+  let url = release.apk_url || '';
+  try {
+    if (url.startsWith('/')) {
+      url = siteOrigin() + url;
+    } else if (url && !/^https?:\/\//i.test(url)) {
+      url = siteOrigin() + '/' + url.replace(/^\/+/, '');
+    }
+  } catch {}
+  return url;
+}
+
 export function downloadAndInstall(release: ApkRelease): void {
   try {
     // 不提前写入版本号——只有 Android 壳注入的 __APK_VERSION__ 才是已安装凭据

@@ -172,6 +172,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # WebView/PWA 访问局域网/本机地址时 Chrome 会发 Private Network Access 预检
+    allow_private_network=True,
 )
 
 

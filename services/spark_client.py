@@ -20,7 +20,7 @@ from openai import OpenAI
 
 from core.logger import error, info, warning
 
-load_dotenv(override=True)
+load_dotenv()
 
 # ── 模型路由表（插槽式配置，config/model_slots.yaml）──────────
 def _slot_model(slot: str, fallback_env: str = "MIMO_MODEL") -> str:
@@ -74,7 +74,7 @@ class MiMoClient:
 
         if self._client is None:
             # 强制重新加载环境变量
-            load_dotenv(override=True)
+            load_dotenv()
 
             api_key = os.getenv("MIMO_API_KEY", "")
             base_url = os.getenv("MIMO_BASE_URL", "https://api.xiaomimimo.com/v1")
@@ -108,7 +108,7 @@ class MiMoClient:
             warning(f"模型插槽 vision 解析失败，回退 .env 直连: {e}")
 
         if self._cloud_client is None:
-            load_dotenv(override=True)
+            load_dotenv()
 
             api_key = os.getenv("MIMO_CLOUD_API_KEY", "") or os.getenv("MIMO_API_KEY", "")
             base_url = os.getenv("MIMO_CLOUD_BASE_URL", "") or os.getenv(

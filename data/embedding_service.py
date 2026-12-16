@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 
 from core.logger import error, info, warning
 
-load_dotenv(override=True)
+load_dotenv()
 
 # HuggingFace 国内镜像（首次下载走镜像，之后本地缓存）
 os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
