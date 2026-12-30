@@ -203,7 +203,7 @@ def build():
         ],
         widths=[2.6, 6.2, 6.7],
     )
-    body(doc, "工程上采用前后端分离、Docker/本机双部署：Windows 提供一键启动器与安装包（PyInstaller + NSIS），并支持内网穿透以便真机联调；移动应用通过静态导出同步与 Capacitor 打包，与 Web 共用一套代码，保证多端一致。")
+    body(doc, "工程上采用前后端分离、Docker/本机双部署：Windows 提供一键启动器与安装包（PyInstaller + NSIS），移动端直连部署好的服务器后端做真机联调；移动应用通过静态导出同步与 Capacitor 打包，与 Web 共用一套代码，保证多端一致。")
 
     doc.add_paragraph("2.2 功能概述", style="Heading 2")
     body(doc, "作品服务学生与教师双角色，功能矩阵如下。学生端覆盖「记录—理解—练习—评估—创造」的学习全流程；教师端覆盖「班级—学情—出题—批改—教研」的教学全流程。")
@@ -292,7 +292,7 @@ def build():
             ["存储", "MySQL 8.0（9 个 Schema，dbapi 兼容层），Milvus Lite 向量库，文件存储（采集/笔记/作答图片）"],
             ["安全", "JWT（HS256，24h）、角色鉴权、上传类型与大小校验、防目录穿越、内容安全过滤"],
             ["质量", "198 个自动化测试（单元+集成），ruff/pre-commit，RAGAS 检索评估（Faithfulness 等 5 指标）"],
-            ["部署", "Docker Compose、Windows 一键启动器 + PyInstaller/NSIS 安装包、内网穿透真机联调"],
+            ["部署", "Docker Compose、Windows 一键启动器 + PyInstaller/NSIS 安装包、服务器部署真机联调"],
         ],
         widths=[2.6, 12.9],
     )

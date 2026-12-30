@@ -52,8 +52,7 @@ DEBUG = os.getenv("DEBUG", "false").lower() == "true"
 ALLOWED_ORIGINS = os.getenv(
     "ALLOWED_ORIGINS",
     "http://localhost:3000,http://localhost:3001,"
-    "capacitor://localhost,https://localhost,http://localhost,"
-    "https://aijiaoxue.serveousercontent.com,https://aijiaoxue.localhost.run",
+    "capacitor://localhost,https://localhost,http://localhost",
 ).split(",")
 
 # 速率限制器
@@ -167,8 +166,9 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    # 移动端 WebView（capacitor:// / https://localhost）与隧道域名
-    allow_origin_regex=r"https://.*\.(serveousercontent\.com|localhost\.run|ngrok\.app|trycloudflare\.com)$|^https?://localhost(:\d+)?$|^capacitor://.*",
+    # 移动端 WebView（capacitor:// / https://localhost）来源；
+    # 其余来源（含服务器域名）通过 ALLOWED_ORIGINS 环境变量配置
+    allow_origin_regex=r"^https?://localhost(:\d+)?$|^capacitor://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

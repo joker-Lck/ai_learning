@@ -27,7 +27,7 @@ JWT_EXPIRE_HOURS = int(os.getenv("JWT_EXPIRE_HOURS", "720"))  # 默认 30 天，
 def client_rate_key(request: Request) -> str:
     """限流键 — 优先取反向代理转发的真实客户端 IP。
 
-    服务跑在 Next.js 代理 / 内网穿透之后时，直连地址恒为 127.0.0.1，
+    服务跑在 Next.js 代理 / 反向代理之后时，直连地址恒为 127.0.0.1，
     会让所有访客挤在同一个限流桶里；X-Forwarded-For 的首个地址
     才是真实客户端。
     """
