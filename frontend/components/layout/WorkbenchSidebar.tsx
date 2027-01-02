@@ -118,51 +118,74 @@ const groups: Array<{ title: string; items: NavItem[] }> = [
 interface WorkbenchSidebarProps {
   activeModule?: ModuleType | null;
   onNavigateModule: (moduleId: ModuleType) => void;
+  /** 移动端抽屉开合；桌面端侧栏常驻不受影响 */
+  open?: boolean;
+  onClose?: () => void;
 }
 
-export default function WorkbenchSidebar({ activeModule, onNavigateModule }: WorkbenchSidebarProps) {
+export default function WorkbenchSidebar({ activeModule, onNavigateModule, open = false, onClose }: WorkbenchSidebarProps) {
   return (
-    <aside
-      className="flex flex-col w-[196px] sm:w-[212px] flex-shrink-0 overflow-y-auto py-8 px-4 sketch-rail"
-      aria-label="功能导航"
-    >
-      {groups.map((g, gi) => (
-        <div key={g.title} className={gi > 0 ? 'mt-2' : ''}>
-          {gi > 0 && <div className="my-5 border-t border-dashed" style={{ borderColor: 'rgba(26,24,20,0.35)' }} />}
-          <div className="text-[9.5px] tracking-[0.22em] uppercase mb-4" style={{ color: 'var(--ink-4)', fontFamily: "'Helvetica Neue', Arial, sans-serif" }}>
-            {g.title}
+    <>
+      {/* 移动端遮罩：点按关闭 */}
+      {open && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          style={{ background: 'rgba(26,24,20,0.35)' }}
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`
+          fixed lg:relative inset-y-0 left-0 z-50
+          w-[264px] lg:w-[196px] xl:w-[212px] flex-shrink-0
+          overflow-y-auto py-8 px-4 sketch-rail
+          flex flex-col
+          transition-transform duration-300 ease-out
+          ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        `}
+        style={{ background: 'var(--bg)' }}
+        aria-label="功能导航"
+      >
+        {groups.map((g, gi) => (
+          <div key={g.title} className={gi > 0 ? 'mt-2' : ''}>
+            {gi > 0 && <div className="my-5 border-t border-dashed" style={{ borderColor: 'rgba(26,24,20,0.35)' }} />}
+            <div className="text-[9.5px] tracking-[0.22em] uppercase mb-4" style={{ color: 'var(--ink-4)', fontFamily: "'Helvetica Neue', Arial, sans-serif" }}>
+              {g.title}
+            </div>
+            {g.items.map((item, i) => {
+              const active = !!item.moduleId && item.moduleId === activeModule;
+              return (
+                <motion.button
+                  key={item.label}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.03, duration: 0.28 }}
+                  onClick={() => {
+                    if (item.href) appNavigate(item.href);
+                    else if (item.moduleId) onNavigateModule(item.moduleId);
+                    onClose?.();
+                  }}
+                  className="w-full flex items-center gap-3 py-[9px] text-[14.5px] transition-opacity duration-150"
+                  style={{
+                    color: 'var(--ink)',
+                    opacity: active ? 1 : 0.55,
+                    fontWeight: active ? 700 : 400,
+                    fontFamily: "'Helvetica Neue', 'PingFang SC', sans-serif",
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.opacity = active ? '1' : '0.55'; }}
+                >
+                  <span className="w-[26px] h-[26px] flex-shrink-0 flex items-center justify-center">
+                    <span className="w-[22px] h-[22px] block">{icons[item.icon]}</span>
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                </motion.button>
+              );
+            })}
           </div>
-          {g.items.map((item, i) => {
-            const active = !!item.moduleId && item.moduleId === activeModule;
-            return (
-              <motion.button
-                key={item.label}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.03, duration: 0.28 }}
-                onClick={() => {
-                  if (item.href) appNavigate(item.href);
-                  else if (item.moduleId) onNavigateModule(item.moduleId);
-                }}
-                className="w-full flex items-center gap-3 py-[9px] text-[14.5px] transition-opacity duration-150"
-                style={{
-                  color: 'var(--ink)',
-                  opacity: active ? 1 : 0.55,
-                  fontWeight: active ? 700 : 400,
-                  fontFamily: "'Helvetica Neue', 'PingFang SC', sans-serif",
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.opacity = active ? '1' : '0.55'; }}
-              >
-                <span className="w-[26px] h-[26px] flex-shrink-0 flex items-center justify-center">
-                  <span className="w-[22px] h-[22px] block">{icons[item.icon]}</span>
-                </span>
-                <span className="truncate">{item.label}</span>
-              </motion.button>
-            );
-          })}
-        </div>
-      ))}
-    </aside>
+        ))}
+      </aside>
+    </>
   );
 }

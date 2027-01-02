@@ -549,10 +549,7 @@ h1, h2, h3, h4, h5, h6 {
     filter: url(#sk-f);
   }
 
-  /* 侧栏手绘分隔线 */
-  .sketch-rail {
-    position: relative;
-  }
+  /* 侧栏手绘分隔线（定位由元素自身 fixed/relative 提供） */
   .sketch-rail svg {
     width: 22px;
     height: 22px;

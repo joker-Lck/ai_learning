@@ -289,7 +289,7 @@ const DashboardRadarChart = memo(function DashboardRadarChart({ profile }: { pro
    资源类型映射
    ═══════════════════════════════════════════ */
 
-function Header({ profile, stats }: { profile: ProfileData | null; stats: DashboardStats | null }) {
+function Header({ profile, stats, onMenu }: { profile: ProfileData | null; stats: DashboardStats | null; onMenu?: () => void }) {
   const hour = new Date().getHours();
   const greeting = hour < 6 ? '凌晨好' : hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好';
   const [username, setUsername] = useState('同学');
@@ -358,8 +358,21 @@ function Header({ profile, stats }: { profile: ProfileData | null; stats: Dashbo
     <header className="mb-8">
       {/* 顶栏：字标 + 工具区 */}
       <div className="flex items-center justify-between gap-4 pb-5 mb-8" style={{ borderBottom: '1.5px solid var(--ink)' }}>
-        <div className="wordmark whitespace-nowrap flex-shrink-0">
-          启智
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onMenu}
+            aria-label="打开菜单"
+            className="lg:hidden flex flex-col items-center justify-center gap-[5px] w-10 h-10 rounded-full border-2 flex-shrink-0"
+            style={{ borderColor: '#1a1814' }}
+          >
+            <span className="block w-[18px] h-[2.2px] rounded-full" style={{ background: '#1a1814' }} />
+            <span className="block w-[18px] h-[2.2px] rounded-full" style={{ background: '#1a1814' }} />
+            <span className="block w-[18px] h-[2.2px] rounded-full" style={{ background: '#1a1814' }} />
+          </button>
+          <div className="wordmark whitespace-nowrap flex-shrink-0">
+            启智
+          </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 flex-wrap justify-end">
 
@@ -571,6 +584,7 @@ function LatestAssessmentCard({ onNavigateModule }: { onNavigateModule: (m: Modu
 
 export default memo(function WorkSpaceSection({ onNavigateModule, activeModule }: WorkSpaceSectionProps) {
   const router = useRouter();
+  const [navOpen, setNavOpen] = useState(false);
   const [previewResource, setPreviewResource] = useState<ApiResource | null>(null);
   const [resources, setResources] = useState<ApiResource[]>([]);
   const [profile, setProfile] = useState<ProfileData | null>(null);
@@ -750,10 +764,10 @@ export default memo(function WorkSpaceSection({ onNavigateModule, activeModule }
   return (
     <div className="flex h-screen overflow-hidden relative" style={{ background: 'var(--bg)' }}>
       <DashboardBackground />
-      <WorkbenchSidebar activeModule={activeModule} onNavigateModule={onNavigateModule} />
+      <WorkbenchSidebar activeModule={activeModule} onNavigateModule={onNavigateModule} open={navOpen} onClose={() => setNavOpen(false)} />
       <main className="flex-1 overflow-y-auto h-screen relative z-10" data-workspace-scroll>
-        <div className="px-4 sm:px-8 pt-5 sm:pt-7 pb-8 max-w-[1200px] mx-auto">
-          <Header profile={profile} stats={stats} />
+        <div className="px-4 sm:px-8 pt-5 sm:pt-7 pb-8 w-full">
+          <Header profile={profile} stats={stats} onMenu={() => setNavOpen((v) => !v)} />
 
           {/* 学习仪表盘 —— 只放学习评估 */}
           <div className="flex flex-col lg:flex-row gap-5 lg:gap-6 mt-5" style={{ minHeight: 'auto' }}>
