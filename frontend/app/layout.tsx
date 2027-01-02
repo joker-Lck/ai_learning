@@ -6,6 +6,7 @@ import '@/styles/globals.css';
 import PwaInstall from '@/components/shared/PwaInstall';
 import OtaBoot from '@/components/shared/OtaBoot';
 import ApkUpdatePrompt from '@/components/shared/ApkUpdatePrompt';
+import SketchDefs from '@/components/shared/SketchDefs';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -17,16 +18,16 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: '启智 · AI 学习助手',
+    default: '启智',
     template: '%s | 启智',
   },
   description: '基于多智能体协作的 AI 自适应学习引擎 — 6大智能体协同，个性化学习路径，班级学情管理',
-  applicationName: '启智 · AI 学习助手',
+  applicationName: '启智',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: '启智AI',
+    title: '启智',
   },
   icons: {
     icon: [
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     title: '多模态 AI 教学智能体',
     description: '基于多智能体协同架构的个性化学习辅助系统',
-    siteName: 'AI 学习助手',
+    siteName: '启智',
   },
   robots: {
     index: true,
@@ -53,8 +54,8 @@ export const metadata: Metadata = {
   },
 };
 
-/* 主题初始化：首屏渲染前写入 data-theme，避免闪烁 */
-const themeInitScript = `(function(){try{var t=localStorage.getItem('qizhi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.setAttribute('data-theme',t);var fs=localStorage.getItem('qizhi_font_scale');var map={small:0.88,standard:1,large:1.12};document.documentElement.style.setProperty('--ui-font-scale',String(map[fs]||1));}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
+/* 主题已固定为纸感单主题；仅保留字号缩放初始化 */
+const themeInitScript = `(function(){try{var fs=localStorage.getItem('qizhi_font_scale');var map={small:0.88,standard:1,large:1.12};document.documentElement.style.setProperty('--ui-font-scale',String(map[fs]||1));}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta httpEquiv="x-dns-prefetch-control" content="on" />
       </head>
       <body className="min-h-screen antialiased" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
+        <SketchDefs />
         {children}
         <PwaInstall />
         <OtaBoot />

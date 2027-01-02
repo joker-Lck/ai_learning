@@ -14,6 +14,52 @@
   font-display: swap;
   src: url('/fonts/noto-sans-sc-500.woff2') format('woff2');
 }
+/* 寒蝉拙楷体（Chill ZhuoKai）— SIL OFL 1.1 · Warren2060 / 片岡佑之 */
+@font-face {
+  font-family: 'Chill ZhuoKai';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/chill-zhuokai.woff2') format('woff2');
+}
+
+/* 海报体大标题 —— 与样图字标同源：衬线粗体 */
+.poster-title {
+  font-family: Georgia, 'Chill ZhuoKai', 'Songti SC', 'Noto Serif SC', serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #1a1814;
+  /* 手绘海报字的边缘抖动 */
+  filter: url(#sk-b);
+  text-shadow: 3px 3px 0 rgba(26, 24, 20, 0.1);
+}
+
+/* 纸感手绘底（dontlookup 风格）— 稿纸 + 笔迹 */
+.paper-bg {
+  background-color: #f0ece3;
+  background-image:
+    /* 纸张纤维噪点 */
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"),
+    /* 横线稿纸 */
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 33px,
+      rgba(26, 24, 20, 0.065) 33px,
+      rgba(26, 24, 20, 0.065) 34px
+    ),
+    /* 左侧装订边线 */
+    linear-gradient(
+      to right,
+      transparent 0px,
+      transparent 46px,
+      rgba(26, 24, 20, 0.16) 46px,
+      rgba(26, 24, 20, 0.16) 47px,
+      transparent 47px
+    );
+  background-size: 190px, 100% 34px, 100% 100%;
+  background-attachment: fixed;
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -26,104 +72,57 @@
 
 /* ==================== 主题变量 ==================== */
 
-:root,
-[data-theme='dark'] {
-  /* 基底 — 石墨黑（比纯黑更轻） */
-  --bg: #121214;
-  --panel: #1a1a1d;
-  --panel-2: #202024;
-  --panel-3: #27272b;
-  --overlay: rgba(0, 0, 0, 0.68);
+:root {
+  /* 基底 — 稿纸米白（dontlookup 纸笔风） */
+  --bg: #f0ece3;
+  --panel: rgba(247, 244, 238, 0.42);
+  --panel-2: rgba(235, 231, 221, 0.5);
+  --panel-3: rgba(226, 221, 209, 0.55);
+  --overlay: rgba(240, 236, 227, 0.82);
 
-  /* 文字 — 加深/加实，提升对比 */
-  --ink: #ffffff;
-  --ink-2: #cfcfd4;
-  --ink-3: #a2a2aa;
-  --ink-4: #74747e;
+  /* 文字 — 墨色 */
+  --ink: #1a1814;
+  --ink-2: #3f3b33;
+  --ink-3: #6d675b;
+  --ink-4: #928b7c;
 
   /* Tailwind alpha 通道映射（text-white / bg-white/xx 自动适配） */
-  --white-rgb: 255 255 255;
-  --black-rgb: 0 0 0;
+  --white-rgb: 26 24 20;
+  --black-rgb: 240 236 227;
 
-  /* 强调色 — 琥珀 CRT 磷光 */
-  --accent: #ffb020;
-  --accent-rgb: 255 176 32;
-  --accent-2: #ff8a1c;
-  --accent-2-rgb: 255 138 28;
-  --accent-soft: rgba(255, 176, 32, 0.13);
-  --accent-soft-2: rgba(255, 176, 32, 0.22);
-  --on-accent: #2a1600;
+  /* 强调色 — 荧光黄（呼应 dontlookup 跳色） */
+  --accent: #e3c435;
+  --accent-rgb: 227 196 53;
+  --accent-2: #c9a91c;
+  --accent-2-rgb: 201 169 28;
+  --accent-soft: rgba(227, 196, 53, 0.18);
+  --accent-soft-2: rgba(227, 196, 53, 0.3);
+  --on-accent: #1a1814;
 
   /* 线条与玻璃 */
-  --line: rgba(255, 255, 255, 0.14);
-  --line-strong: rgba(255, 255, 255, 0.3);
-  --glass-bg: rgba(255, 255, 255, 0.04);
-  --glass-bg-hover: rgba(255, 255, 255, 0.07);
-  --glass-bg-active: rgba(255, 255, 255, 0.1);
+  --line: rgba(26, 24, 20, 0.18);
+  --line-strong: rgba(26, 24, 20, 0.38);
+  --glass-bg: rgba(26, 24, 20, 0.035);
+  --glass-bg-hover: rgba(26, 24, 20, 0.065);
+  --glass-bg-active: rgba(26, 24, 20, 0.1);
 
   /* 语义色 */
-  --danger: #ff5c5c;
-  --warn: #ffd166;
-  --ok: #ffb020;
-  --info: #59b7ff;
-
-  /* 特效 */
-  --glow: 0 0 24px rgba(255, 176, 32, 0.16);
-  --glow-strong: 0 0 40px rgba(255, 176, 32, 0.3);
-  --grid-line: rgba(255, 176, 32, 0.055);
-  --scanline: rgba(255, 176, 32, 0.028);
-  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.55);
-  --marquee-bg: #ffb020;
-  --marquee-ink: #2a1600;
-  color-scheme: dark;
-}
-
-[data-theme='light'] {
-  /* 基底 — 近白纸面（更淡） */
-  --bg: #fafafa;
-  --panel: #ffffff;
-  --panel-2: #f5f5f5;
-  --panel-3: #ededed;
-  --overlay: rgba(250, 250, 250, 0.8);
-
-  /* 文字 — 加深，提升对比 */
-  --ink: #000000;
-  --ink-2: #2b2b2b;
-  --ink-3: #555555;
-  --ink-4: #7a7a7a;
-
-  --white-rgb: 14 14 14;
-  --black-rgb: 0 0 0;
-
-  /* 强调色 — 焦糖琥珀（保证浅底对比度） */
-  --accent: #b85c00;
-  --accent-rgb: 184 92 0;
-  --accent-2: #8f4600;
-  --accent-2-rgb: 143 70 0;
-  --accent-soft: rgba(184, 92, 0, 0.1);
-  --accent-soft-2: rgba(184, 92, 0, 0.18);
-  --on-accent: #ffffff;
-
-  --line: rgba(18, 18, 18, 0.16);
-  --line-strong: rgba(18, 18, 18, 0.34);
-  --glass-bg: rgba(18, 18, 18, 0.03);
-  --glass-bg-hover: rgba(18, 18, 18, 0.06);
-  --glass-bg-active: rgba(18, 18, 18, 0.09);
-
-  --danger: #d93636;
+  --danger: #b3402e;
   --warn: #9a6700;
-  --ok: #b85c00;
-  --info: #1d63b8;
+  --ok: #5c6b2f;
+  --info: #3a5a8c;
 
-  --glow: 0 0 24px rgba(184, 92, 0, 0.1);
-  --glow-strong: 0 0 36px rgba(184, 92, 0, 0.18);
-  --grid-line: rgba(18, 18, 18, 0.05);
-  --scanline: rgba(18, 18, 18, 0.018);
-  --shadow-card: 0 10px 28px rgba(40, 40, 30, 0.12);
-  --marquee-bg: #b85c00;
-  --marquee-ink: #ffffff;
+  /* 特效 — 纸感阴影，去扫描线 */
+  --glow: 0 6px 18px rgba(26, 24, 20, 0.1);
+  --glow-strong: 0 10px 28px rgba(26, 24, 20, 0.16);
+  --grid-line: transparent;
+  --scanline: transparent;
+  --shadow-card: 0 10px 30px rgba(26, 24, 20, 0.12);
+  --marquee-bg: #e3c435;
+  --marquee-ink: #1a1814;
   color-scheme: light;
 }
+
 
 /* ==================== 全局基础 ==================== */
 
@@ -140,8 +139,20 @@ html {
 }
 
 body {
-  font-family: 'Noto Sans SC', 'Inter', 'Microsoft YaHei', sans-serif;
-  background: var(--bg);
+  font-family: 'Chill ZhuoKai', 'Noto Sans SC', 'Songti SC', 'SimSun', serif;
+  background-color: var(--bg);
+  /* 稿纸纹理 —— 全站与登录页一致 */
+  background-image:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 33px,
+      rgba(26, 24, 20, 0.065) 33px,
+      rgba(26, 24, 20, 0.065) 34px
+    );
+  background-size: 190px, 100% 34px;
+  background-attachment: fixed;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -150,8 +161,9 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Chakra Petch', 'Noto Sans SC', sans-serif;
-  letter-spacing: 0.02em;
+  font-family: Georgia, 'Chill ZhuoKai', 'Songti SC', 'Noto Serif SC', serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--ink);
 }
 
@@ -181,62 +193,136 @@ h1, h2, h3, h4, h5, h6 {
 /* ==================== 终端 / 科技风组件 ==================== */
 
 @layer utilities {
-  /* — 标题体系：绿色编号 + 大写标题 + 细线 — */
-  .tech-kicker {
-    font-family: 'JetBrains Mono', 'Chakra Petch', monospace;
-    font-size: 11px;
-    letter-spacing: 0.22em;
+  /* — 标签体系：纸感小字标（对齐样图） — */
+  .tech-kicker,
+  .page-kicker {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.24em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--ink-4);
+    opacity: 0.85;
+    margin-bottom: 10px;
+    display: block;
   }
 
   .tech-title {
-    font-family: 'Chakra Petch', 'Noto Sans SC', sans-serif;
+    font-family: Georgia, 'Chill ZhuoKai', 'Songti SC', serif;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: -0.025em;
     color: var(--ink);
   }
 
+  /* 样图排版体系 */
+  .page-title {
+    font-family: Georgia, 'Chill ZhuoKai', 'Songti SC', 'Noto Serif SC', serif;
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+    color: var(--ink);
+  }
+
+  .stat-label {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.52;
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .stat-value span {
+    font-size: 15px;
+    font-weight: 400;
+    opacity: 0.45;
+    margin-left: 2px;
+    letter-spacing: 0;
+  }
+
+  .stat-delta {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 11px;
+    margin-top: 8px;
+    opacity: 0.58;
+    letter-spacing: 0.02em;
+  }
+
+  .block-title {
+    font-family: Georgia, 'Chill ZhuoKai', 'Songti SC', serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    color: var(--ink);
+  }
+
+  .block-more {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    cursor: pointer;
+  }
+
+  /* 样图字标：启智 + 斜体副题 */
+  .wordmark {
+    font-family: Georgia, 'Chill ZhuoKai', 'Songti SC', serif;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .wordmark em {
+    font-style: italic;
+    font-weight: 400;
+    margin-left: 2px;
+    opacity: 0.85;
+  }
+
   .tech-mono {
-    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    letter-spacing: 0.12em;
   }
 
   .neon-text {
-    color: var(--accent);
-    text-shadow: 0 0 18px rgba(255, 176, 32, 0.35);
-  }
-
-  [data-theme='light'] .neon-text {
-    text-shadow: none;
     color: var(--accent-2);
+    text-shadow: none;
   }
 
-  /* — 卡片：细线直角 — */
+  /* — 卡片：纸面手绘框（对齐登录页卡片） — */
   .tech-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 2px;
+    background: rgba(247, 244, 238, 0.42);
+    border: 1.6px solid #1a1814;
+    border-radius: 16px;
     transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
   }
 
   .tech-card-hover:hover {
-    border-color: var(--accent);
+    border-color: rgba(26, 24, 20, 0.45);
     box-shadow: var(--glow);
   }
 
   .tech-card-accent {
-    background: var(--panel);
-    border: 1px solid var(--accent);
-    border-radius: 2px;
+    background: rgba(247, 244, 238, 0.42);
+    border: 1.5px solid var(--accent-2);
+    border-radius: 16px;
     box-shadow: var(--glow);
   }
 
-  /* — 终端窗口 — */
+  /* — 纸面框（原终端窗） — */
   .terminal {
-    background: var(--panel-2);
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    background: rgba(247, 244, 238, 0.42);
+    border: 1.6px solid #1a1814;
+    border-radius: 16px;
     overflow: hidden;
     box-shadow: var(--shadow-card);
   }
@@ -258,27 +344,19 @@ h1, h2, h3, h4, h5, h6 {
 
   .terminal-body {
     padding: 18px 20px;
-    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-family: 'Chill ZhuoKai', 'Microsoft YaHei', sans-serif;
     font-size: 13px;
     line-height: 1.9;
     color: var(--ink-2);
-    background:
-      repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 3px,
-        var(--scanline) 3px,
-        var(--scanline) 4px
-      );
   }
 
   /* — 状态行（终端风格）— */
   .status-line {
-    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
     font-size: 12px;
-    letter-spacing: 0.06em;
-    color: var(--accent);
-    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-2);
+    text-transform: none;
   }
 
   .status-line .k {
@@ -291,20 +369,20 @@ h1, h2, h3, h4, h5, h6 {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-family: 'Chakra Petch', 'Noto Sans SC', sans-serif;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    border: 1px solid var(--accent);
-    border-radius: 2px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: 'Chill ZhuoKai', 'Microsoft YaHei', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: none;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
     transition: all 0.2s ease;
   }
 
   .btn-solid:hover {
-    background: var(--accent-2);
-    border-color: var(--accent-2);
+    background: var(--ink-2);
+    border-color: var(--ink-2);
     box-shadow: var(--glow);
     transform: translateY(-1px);
   }
@@ -316,27 +394,29 @@ h1, h2, h3, h4, h5, h6 {
     gap: 8px;
     background: transparent;
     color: var(--ink);
-    font-family: 'Chakra Petch', 'Noto Sans SC', sans-serif;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    font-family: 'Chill ZhuoKai', 'Microsoft YaHei', sans-serif;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: none;
+    border: 1.5px solid rgba(26, 24, 20, 0.32);
+    border-radius: 999px;
     transition: all 0.2s ease;
   }
 
   .btn-ghost:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-    box-shadow: var(--glow);
+    border-color: var(--ink);
+    color: var(--ink);
+    background: rgba(26, 24, 20, 0.05);
+    box-shadow: none;
   }
 
-  /* — 玻璃拟态（主题感知） — */
+  /* — 纸面面板（原玻璃拟态） — */
   .glass {
-    background: var(--glass-bg);
+    background: rgba(247, 244, 238, 0.42);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--line);
+    border: 1.5px solid rgba(26, 24, 20, 0.18);
+    border-radius: 16px;
     box-shadow: var(--shadow-card);
   }
 
@@ -344,53 +424,54 @@ h1, h2, h3, h4, h5, h6 {
     background: var(--overlay);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--line);
+    border: 1.5px solid rgba(26, 24, 20, 0.18);
+    border-radius: 16px;
   }
 
   .glass-card {
-    background: var(--glass-bg);
+    background: rgba(247, 244, 238, 0.42);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--line);
-    border-radius: 2px;
+    border: 1.5px solid rgba(26, 24, 20, 0.18);
+    border-radius: 16px;
     box-shadow: var(--shadow-card);
     transition: all 0.25s ease;
   }
 
   .glass-card-hover:hover {
-    background: var(--glass-bg-hover);
-    border-color: var(--accent);
+    background: rgba(247, 244, 238, 0.6);
+    border-color: rgba(26, 24, 20, 0.4);
     box-shadow: var(--glow);
   }
 
   .glass-input {
-    background: var(--glass-bg);
+    background: rgba(247, 244, 238, 0.6);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid var(--line);
-    border-radius: 2px;
+    border: 1.6px solid #1a1814;
+    border-radius: 9px;
     color: var(--ink);
   }
 
   .glass-input:focus {
-    background: var(--glass-bg-hover);
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-soft);
+    background: rgba(247, 244, 238, 0.6);
+    border-color: var(--ink);
+    box-shadow: 0 0 0 2px rgba(26, 24, 20, 0.08);
     outline: none;
   }
 
   .glass-button {
-    background: var(--glass-bg);
+    background: rgba(247, 244, 238, 0.42);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid var(--line);
-    border-radius: 2px;
+    border: 1.5px solid rgba(26, 24, 20, 0.18);
+    border-radius: 999px;
     transition: all 0.2s ease;
   }
 
   .glass-button:hover {
-    background: var(--glass-bg-hover);
-    border-color: var(--line-strong);
+    background: rgba(247, 244, 238, 0.6);
+    border-color: rgba(26, 24, 20, 0.35);
   }
 
   .glass-button:active {
@@ -401,8 +482,109 @@ h1, h2, h3, h4, h5, h6 {
     background: var(--accent-soft);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--accent-soft-2);
-    border-radius: 2px;
+    border: 1.5px solid var(--accent-soft-2);
+    border-radius: 16px;
+  }
+
+  /* ═══════════════════════════════════════════
+     手绘毛边系统 —— 全站边框/线条/图标对齐样图
+     ═══════════════════════════════════════════ */
+
+  /* 容器：隐藏实线边框，用滤镜伪元素画手绘抖动框 */
+  .tech-card,
+  .glass,
+  .glass-card,
+  .glass-dark,
+  .terminal,
+  .tech-card-accent,
+  .glass-accent,
+  .btn-ghost,
+  .glass-button {
+    position: relative;
+    border-color: transparent !important;
+  }
+
+  .tech-card::before,
+  .glass::before,
+  .glass-card::before,
+  .glass-dark::before,
+  .terminal::before,
+  .tech-card-accent::before,
+  .glass-accent::before,
+  .btn-ghost::before,
+  .glass-button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1.6px solid #1a1814;
+    border-radius: inherit;
+    pointer-events: none;
+    filter: url(#sk-b);
+    z-index: 1;
+  }
+
+  .tech-card-hover:hover::before { border-color: rgba(26, 24, 20, 0.5); }
+  .glass-card-hover:hover::before { border-color: rgba(26, 24, 20, 0.42); }
+  .btn-ghost:hover::before, .glass-button:hover::before { border-color: rgba(26, 24, 20, 0.55); }
+  .tech-card-accent::before { border-color: var(--accent-2); }
+  .glass-accent::before { border-color: var(--accent-soft-2); }
+
+  /* 输入框是替换元素（无伪元素），整元素加手绘滤镜 */
+  .glass-input {
+    filter: url(#sk-b);
+  }
+
+  /* 图标 —— 手绘线稿质感 */
+  svg.lucide {
+    filter: url(#sk-b);
+  }
+
+  /* 分隔线手绘化 */
+  hr {
+    filter: url(#sk-b);
+  }
+
+  /* 图表手绘化（recharts） */
+  .recharts-surface {
+    filter: url(#sk-f);
+  }
+
+  /* 侧栏手绘分隔线 */
+  .sketch-rail {
+    position: relative;
+  }
+  .sketch-rail svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
+  .sketch-rail::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    right: 0;
+    width: 0;
+    border-right: 1.5px dashed rgba(26, 24, 20, 0.35);
+    filter: url(#sk-b);
+    pointer-events: none;
+  }
+
+  /* 通用覆盖：凡是 rounded + border 的块（Tailwind 写法的卡片/条目）都上手绘框 */
+  [class*="rounded-"]:is([class*="border-"], [class~="border"]):not(input):not(textarea):not(select):not(svg) {
+    position: relative;
+    border-color: transparent !important;
+  }
+
+  [class*="rounded-"]:is([class*="border-"], [class~="border"]):not(input):not(textarea):not(select):not(svg)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1.6px solid #1a1814;
+    border-radius: inherit;
+    pointer-events: none;
+    filter: url(#sk-b);
+    z-index: 1;
   }
 
   /* — 渐变 — */
@@ -562,11 +744,6 @@ h1, h2, h3, h4, h5, h6 {
   user-select: none;
 }
 
-[data-theme='light'] .binary-row {
-  opacity: 0.28;
-  color: var(--accent-2);
-}
-
 .tech-grid-bg {
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
@@ -611,7 +788,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .markdown-body {
   line-height: 1.85;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--ink-2);
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -620,7 +797,7 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (max-width: 640px) {
   .markdown-body {
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.7;
   }
   .markdown-body pre,
@@ -632,17 +809,17 @@ h1, h2, h3, h4, h5, h6 {
 .markdown-body h1,
 .markdown-body h2,
 .markdown-body h3 {
-  font-family: 'Chakra Petch', 'Noto Sans SC', sans-serif;
-  font-weight: 700;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-weight: 900;
   margin-top: 1.5em;
   margin-bottom: 0.5em;
   color: var(--ink);
   letter-spacing: 0.03em;
 }
 
-.markdown-body h1 { font-size: 1.5em; }
-.markdown-body h2 { font-size: 1.3em; }
-.markdown-body h3 { font-size: 1.1em; }
+.markdown-body h1 { font-size: 1.32em; }
+.markdown-body h2 { font-size: 1.18em; }
+.markdown-body h3 { font-size: 1.06em; }
 
 .markdown-body p {
   margin-bottom: 0.75em;

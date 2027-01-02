@@ -28,7 +28,6 @@ import {
   Image as ImageIcon,
   KeyRound,
   Loader2,
-  Moon,
   Plus,
   RefreshCw,
   ScanText,
@@ -101,7 +100,6 @@ export default function ModelsSettingsPage() {
   const [apkMsg, setApkMsg] = useState('');
   const defaultApiBase = getDefaultApiBase();
   const [pwSaving, setPwSaving] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [fontScale, setFontScale] = useState<FontScale>('standard');
   const [prefMode, setPrefMode] = useState<'standard' | 'deep_interactive'>('standard');
   const [prefAudio, setPrefAudio] = useState(true);
@@ -122,7 +120,6 @@ export default function ModelsSettingsPage() {
       setUsername('未登录');
       setRole('学生');
     }
-    setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
     const fs = getFontScale();
     setFontScale(fs);
     applyFontScale(fs);
@@ -140,13 +137,6 @@ export default function ModelsSettingsPage() {
       })
       .catch(() => {});
   }, []);
-
-  const applyTheme = (t: 'dark' | 'light') => {
-    setTheme(t);
-    document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('qizhi-theme', t); } catch {}
-    showToast('ok', `已切换到${t === 'dark' ? '夜间' : '白天'}模式`);
-  };
 
   const savePref = (key: string, value: string, msg: string) => {
     try { localStorage.setItem(key, value); } catch {}
@@ -541,24 +531,8 @@ export default function ModelsSettingsPage() {
         {/* ═══ 外观 ═══ */}
         <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--glass-bg)] p-5">
           <div className="flex items-center gap-2 mb-4">
-            {theme === 'dark' ? <Moon className="w-4 h-4 text-[var(--accent)]" /> : <Sun className="w-4 h-4 text-[var(--accent)]" />}
+            <Sun className="w-4 h-4 text-[var(--accent)]" />
             <div className="text-sm text-[var(--ink-2)] font-medium">外观</div>
-          </div>
-          <div className="flex gap-3">
-            {([['dark', '夜间', Moon], ['light', '白天', Sun]] as const).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                onClick={() => applyTheme(key)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  theme === key
-                    ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-lg shadow-[0_4px_16px_rgba(var(--accent-rgb),0.35)]'
-                    : 'bg-[var(--glass-bg-hover)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--ink)] hover:border-[var(--line-strong)]'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-              </button>
-            ))}
           </div>
           <div className="mt-4">
             <div className="text-sm text-[var(--ink-2)] font-medium mb-2">字体大小</div>

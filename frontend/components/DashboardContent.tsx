@@ -17,7 +17,8 @@ import CollaborationModule from './modules/CollaborationModule';
 import QuizModule from './modules/QuizModule';
 import AnalyticsModule from './modules/AnalyticsModule';
 import WorkSpaceSection from './WorkSpaceSection';
-import ThemeToggle from './shared/ThemeToggle';
+
+import PaperScene from './shared/PaperScene';
 
 // 模块覆盖层动画
 const overlayVariants = {
@@ -143,7 +144,7 @@ export default function DashboardContent() {
   return (
     <div className="relative h-screen overflow-hidden" data-dashboard-container style={{ background: 'var(--bg)' }}>
       {/* 工作台（唯一主页面） */}
-      <WorkSpaceSection onNavigateModule={navigateToModule} />
+      <WorkSpaceSection onNavigateModule={navigateToModule} activeModule={d.activeModule} />
 
       {/* 模块覆盖层 — 完全不透明，避免底层内容干扰阅读 */}
       <AnimatePresence>
@@ -155,9 +156,13 @@ export default function DashboardContent() {
             animate="visible"
             exit="exit"
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 z-30 overflow-y-auto"
+            className="absolute inset-0 z-30 overflow-y-auto paper-bg"
             style={{ background: 'var(--bg)' }}
           >
+            {/* 手绘背景插画 —— 与工作台/登录页一致 */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+              <PaperScene dim />
+            </div>
             {/* 顶部工具条 */}
             <div
               className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 sm:px-8 py-3 sm:py-4 border-b"
@@ -172,7 +177,7 @@ export default function DashboardContent() {
                 <span className="text-sm font-medium tracking-wide">返回工作台</span>
               </button>
               <div className="flex items-center gap-2 sm:gap-2.5">
-                <ThemeToggle />
+
               </div>
             </div>
 
@@ -181,6 +186,7 @@ export default function DashboardContent() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.06, duration: 0.3 }}
+                className="relative z-10"
               >
                 {renderModule()}
               </motion.div>

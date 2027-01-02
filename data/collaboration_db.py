@@ -54,7 +54,7 @@ class CollaborationDB:
                 VALUES (?, ?, ?, ?, ?, ?)
             """, (name, description, creator_id, invite_code, subject, max_members))
 
-            group_id = self.cursor.execute("SELECT last_insert_rowid()").fetchone()[0]
+            group_id = self.cursor.lastrowid
 
             # 创建者自动成为组长
             self.cursor.execute("""

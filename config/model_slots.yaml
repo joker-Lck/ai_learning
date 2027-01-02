@@ -33,14 +33,14 @@ providers:
 
 slots:
   llm:
-    provider: mimo
-    model: "mimo-v2.5-pro"
+    provider: local
+    model: "mimo-v2.6:latest"
   llm_fast:
-    provider: mimo
-    model: "mimo-v2.5-pro"
+    provider: local
+    model: "mimo-v2.6:latest"
   llm_deep:
-    provider: mimo
-    model: "mimo-v2.5-pro"
+    provider: local
+    model: "mimo-v2.6:latest"
   vision:
     provider: mimo-cloud
     model: "mimo-v2.5"

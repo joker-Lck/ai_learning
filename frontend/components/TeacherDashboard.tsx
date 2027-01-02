@@ -11,7 +11,7 @@ import { useAuthStore } from '@/stores';
 import UserSession from '@/lib/user-session';
 import { appNavigate } from '@/lib/app-nav';
 import { FullBackground } from '@/components/shared/BackgroundEffects';
-import ThemeToggle from '@/components/shared/ThemeToggle';
+
 import StudentMonitorView from '@/components/teacher/StudentMonitorView';
 import ClassAnalyticsView from '@/components/teacher/ClassAnalyticsView';
 import ClassModule from '@/components/teacher/ClassModule';
@@ -223,7 +223,7 @@ export default function TeacherDashboard() {
                 <p className="text-sm text-white/50 font-mono">{currentTime}</p>
                 <p className="text-[10px] text-white/25 mt-0.5 tracking-[0.16em]">教学管理平台</p>
               </div>
-              <ThemeToggle />
+
             </div>
           </div>
         </header>

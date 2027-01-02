@@ -33,6 +33,8 @@ export default function ApkUpdatePrompt() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
+    // 仅在安卓 APK 壳内触发更新（桌面 Web 不弹，避免误挡操作）
+    if (typeof (window as any).__APK_VERSION__ !== 'string') return;
     const run = async () => {
       try {
         const r = await checkApkUpdate();

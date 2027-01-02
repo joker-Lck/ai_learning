@@ -133,8 +133,8 @@ def change_password(
 ):
     """修改密码"""
     try:
-        result = auth_service.change_password(
-            user["username"], req.old_password, req.new_password
+        result = auth_service.update_password(
+            user.get("user_id") or user.get("id"), req.old_password, req.new_password
         )
         return BaseResponse(
             success=result["success"],

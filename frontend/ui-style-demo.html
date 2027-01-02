@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UI 风格 — AI 教学辅助系统</title>
+<style>
+  /* ===== 纸感基底 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Georgia", "Songti SC", "Noto Serif SC", "SimSun", serif;
+    background: #f0ece3;
+    color: #1a1814;
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* 纸张噪点 */
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    opacity: 0.45;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+    background-size: 180px;
+  }
+
+  /* ===== 顶部 ===== */
+  .topbar {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 44px;
+    border-bottom: 1.5px solid #1a1814;
+  }
+  .topbar .wordmark {
+    font-size: 21px; font-weight: 700; letter-spacing: -0.015em;
+    font-family: "Georgia", serif;
+  }
+  .topbar .wordmark em {
+    font-style: italic; font-weight: 400; margin-left: 2px;
+  }
+  .topnav { display: flex; gap: 28px; }
+  .topnav a {
+    color: #1a1814; text-decoration: none; font-size: 13px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    opacity: 0.65; transition: opacity 0.2s;
+    border-bottom: 1.5px solid transparent; padding-bottom: 2px;
+  }
+  .topnav a:hover, .topnav a.on { opacity: 1; border-bottom-color: #1a1814; }
+
+  /* ===== 主舞台 ===== */
+  .stage {
+    position: relative; z-index: 1;
+    max-width: 1280px; margin: 0 auto;
+    padding: 48px 44px 72px;
+    display: grid; grid-template-columns: 200px 1fr;
+    gap: 0;
+  }
+
+  /* ===== 左侧导航（手绘线框） ===== */
+  .sidenav {
+    padding-right: 32px;
+    border-right: 1.5px dashed #1a1814;
+  }
+  .sidenav .nav-kicker {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 9.5px; letter-spacing: 0.22em; text-transform: uppercase;
+    opacity: 0.5; margin-bottom: 20px;
+  }
+  .nav-link {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 0; cursor: pointer;
+    font-size: 14.5px; color: #1a1814;
+    transition: opacity 0.18s;
+    opacity: 0.55;
+    font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  }
+  .nav-link:hover { opacity: 1; }
+  .nav-link.on { opacity: 1; font-weight: 700; }
+  .nav-link .nico {
+    width: 26px; height: 26px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .nav-link .nico svg { width: 22px; height: 22px; }
+  .nav-sep {
+    height: 1px; border: none;
+    border-top: 1.5px dashed #1a1814;
+    margin: 18px 0; opacity: 0.55;
+  }
+
+  /* ===== 右侧内容 ===== */
+  .content { padding-left: 44px; }
+
+  .page-kicker {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+    opacity: 0.5; margin-bottom: 10px;
+  }
+  .page-title {
+    font-size: 38px; font-weight: 700; letter-spacing: -0.025em;
+    line-height: 1.12; margin-bottom: 36px;
+  }
+
+  /* 统计四格 —— 手绘边框卡片 */
+  .stat-row {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 18px; margin-bottom: 32px;
+  }
+  .stat-box {
+    padding: 22px 20px 18px;
+    position: relative;
+  }
+  /* 手绘方框 SVG 背景 */
+  .stat-box .frame {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .stat-box .frame svg {
+    width: 100%; height: 100%;
+    stroke: #1a1814; stroke-width: 1.6; fill: none;
+  }
+  .stat-label {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    opacity: 0.52; margin-bottom: 10px;
+  }
+  .stat-value {
+    font-size: 34px; font-weight: 700; letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .stat-value span { font-size: 15px; font-weight: 400; opacity: 0.45; margin-left: 2px; }
+  .stat-delta {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 11px; margin-top: 8px; opacity: 0.58;
+    letter-spacing: 0.02em;
+  }
+
+  /* 双栏 */
+  .duo { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; }
+
+  .block {
+    padding: 26px 24px 22px; position: relative;
+  }
+  .block .frame {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .block .frame svg {
+    width: 100%; height: 100%;
+    stroke: #1a1814; stroke-width: 1.6; fill: none;
+  }
+  .block-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 22px;
+  }
+  .block-title {
+    font-size: 17px; font-weight: 700; letter-spacing: -0.012em;
+  }
+  .block-more {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase;
+    opacity: 0.5; cursor: pointer;
+  }
+  .block-more:hover { opacity: 1; }
+
+  /* ===== 对话 ===== */
+  .msg { display: flex; gap: 12px; margin-bottom: 18px; }
+  .msg-avatar {
+    width: 32px; height: 32px; flex-shrink: 0;
+    border-radius: 50%; border: 1.6px solid #1a1814;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .msg-bubble {
+    padding: 13px 16px; font-size: 13.5px; line-height: 1.78;
+    max-width: 87%; position: relative;
+  }
+  .msg-bubble .frame {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .msg-bubble .frame svg {
+    width: 100%; height: 100%;
+    stroke: #1a1814; stroke-width: 1.5; fill: none;
+  }
+  .msg-who {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    opacity: 0.5; margin-bottom: 5px;
+  }
+  .msg-bubble strong { font-weight: 700; }
+
+  /* ===== 进度 ===== */
+  .prog { margin-bottom: 17px; }
+  .prog-top {
+    display: flex; justify-content: space-between; margin-bottom: 7px;
+    font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+    font-size: 12px;
+  }
+  .prog-top .n { opacity: 0.72; }
+  .prog-top .v { font-weight: 700; }
+  .prog-track {
+    height: 5px; position: relative;
+    /* 手绘感：用 border 模拟 */
+  }
+  .prog-track svg {
+    width: 100%; height: 10px; display: block;
+    overflow: visible;
+  }
+
+  /* ===== 图表 ===== */
+  .bars {
+    display: flex; align-items: flex-end; gap: 10px;
+    height: 120px; margin-top: 8px;
+  }
+  .bars .b {
+    flex: 1; position: relative;
+    border: 1.6px solid #1a1814; border-bottom: none;
+    border-radius: 3px 3px 0 0;
+  }
+  .bars .b .tip {
+    position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10px; font-weight: 700; white-space: nowrap; opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .bars .b:hover .tip { opacity: 1; }
+  .bar-labels {
+    display: flex; gap: 10px; margin-top: 9px;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10px; opacity: 0.5;
+  }
+  .bar-labels span { flex: 1; text-align: center; }
+
+  /* ===== 表格 ===== */
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th {
+    text-align: left;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase;
+    opacity: 0.5; padding: 0 0 12px;
+  }
+  .tbl td {
+    padding: 11px 0; font-size: 13px;
+    border-top: 1.4px dashed #1a1814;
+    font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  }
+  .tbl .pill {
+    display: inline-block; padding: 2.5px 10px;
+    border: 1.3px solid #1a1814; border-radius: 100px;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  /* ===== 装饰插画 ===== */
+  .deco-coin {
+    position: absolute; pointer-events: none; opacity: 0.88;
+  }
+
+  /* ===== 底部 ===== */
+  .foot {
+    position: relative; z-index: 1;
+    text-align: center; padding: 36px 20px 44px;
+    border-top: 1.5px solid #1a1814;
+    margin: 0 44px;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase;
+    opacity: 0.5;
+  }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 980px) {
+    .stat-row { grid-template-columns: repeat(2, 1fr); }
+    .duo { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .topbar { padding: 16px 20px; flex-wrap: wrap; gap: 10px; }
+    .topnav { gap: 16px; }
+    .stage { grid-template-columns: 1fr; padding: 28px 20px 48px; }
+    .sidenav {
+      border-right: none; border-bottom: 1.5px dashed #1a1814;
+      padding-right: 0; padding-bottom: 20px; margin-bottom: 28px;
+      display: flex; flex-wrap: wrap; gap: 4px 18px;
+    }
+    .sidenav .nav-kicker, .nav-sep { display: none; }
+    .content { padding-left: 0; }
+    .page-title { font-size: 28px; }
+    .foot { margin: 0 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 手绘风 SVG 滤镜（给线条加手绘抖动） ===== -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="sketch">
+      <feTurbulence type="turbulence" baseFrequency="0.03" numOctaves="3" seed="2" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="sketch2">
+      <feTurbulence type="turbulence" baseFrequency="0.045" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="sketch3">
+      <feTurbulence type="turbulence" baseFrequency="0.025" numOctaves="3" seed="12" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- ===== 顶部 ===== -->
+<header class="topbar">
+  <div class="wordmark">启智 <em>AI 学习助手</em></div>
+  <nav class="topnav">
+    <a class="on">仪表盘</a>
+    <a>课程</a>
+    <a>题库</a>
+    <a>分析</a>
+    <a>设置</a>
+  </nav>
+</header>
+
+<!-- ===== 主体 ===== -->
+<div class="stage">
+
+  <!-- 左侧导航 -->
+  <aside class="sidenav">
+    <div class="nav-kicker">功能</div>
+
+    <div class="nav-link on">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch2)"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+      学习仪表盘
+    </div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch)"><path d="M12 2 L15 9 L22 9 L16.5 14 L18.5 21 L12 17 L5.5 21 L7.5 14 L2 9 L9 9 Z"/></svg></div>
+      AI 智能辅导
+    </div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch3)"><path d="M4 20 C4 20, 8 4, 12 4 C16 4, 20 20, 20 20"/><path d="M8 14 L16 14"/><circle cx="12" cy="4" r="1.6"/></svg></div>
+      学习路径
+    </div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch2)"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8 L16 8"/><path d="M8 12 L14 12"/><path d="M8 16 L12 16"/></svg></div>
+      题库测评
+    </div>
+
+    <hr class="nav-sep">
+
+    <div class="nav-kicker">分析与协作</div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch)"><path d="M4 20 L4 10"/><path d="M10 20 L10 4"/><path d="M16 20 L16 13"/><path d="M21 20 L21 7"/></svg></div>
+      学情分析
+    </div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch3)"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20 L17 20"/><path d="M12 16 L12 20"/><path d="M7 9 L10 12 L17 7"/></svg></div>
+      智慧课堂
+    </div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch2)"><path d="M5 4 L19 4 L19 20 L5 20 Z"/><path d="M9 8 L15 8"/><path d="M9 12 L15 12"/><path d="M9 16 L13 16"/></svg></div>
+      笔记工坊
+    </div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch)"><circle cx="12" cy="12" r="9"/><path d="M12 7 L12 12 L16 14"/></svg></div>
+      PBL 项目
+    </div>
+
+    <hr class="nav-sep">
+
+    <div class="nav-kicker">资源</div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch3)"><path d="M4 19.5 C4 19.5, 4 5, 4 5 C4 4, 5 3, 6 3 L18 3 C19 3, 20 4, 20 5 L20 19.5 C20 19.5, 13 16, 12 16 C11 16, 4 19.5, 4 19.5 Z"/><path d="M12 3 L12 16"/></svg></div>
+      知识库
+    </div>
+    <div class="nav-link">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1814" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#sketch2)"><path d="M12 3 L14.5 9 L21 9.5 L16 14 L17.5 21 L12 17.5 L6.5 21 L8 14 L3 9.5 L9.5 9 Z"/></svg></div>
+      资源生成
+    </div>
+  </aside>
+
+  <!-- 右侧内容 -->
+  <main class="content">
+    <div class="page-kicker">学习概览</div>
+    <h1 class="page-title">今天，继续前进。</h1>
+
+    <!-- 统计四格 -->
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="10" filter="url(#sketch)"/></svg></div>
+        <div class="stat-label">今日学习时长</div>
+        <div class="stat-value">2.5<span>h</span></div>
+        <div class="stat-delta">较昨日 +18%</div>
+      </div>
+      <div class="stat-box">
+        <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="10" filter="url(#sketch2)"/></svg></div>
+        <div class="stat-label">完成知识点</div>
+        <div class="stat-value">12</div>
+        <div class="stat-delta">今日新增 +3</div>
+      </div>
+      <div class="stat-box">
+        <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="10" filter="url(#sketch3)"/></svg></div>
+        <div class="stat-label">测评正确率</div>
+        <div class="stat-value">87<span>%</span></div>
+        <div class="stat-delta">本周 +5%</div>
+      </div>
+      <div class="stat-box">
+        <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="10" filter="url(#sketch)"/></svg></div>
+        <div class="stat-label">待复习薄弱点</div>
+        <div class="stat-value">4</div>
+        <div class="stat-delta">建议优先处理</div>
+      </div>
+    </div>
+
+    <!-- 双栏 -->
+    <div class="duo">
+      <!-- AI 对话 -->
+      <div class="block">
+        <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="12" filter="url(#sketch2)"/></svg></div>
+        <div class="block-head">
+          <div class="block-title">AI 辅导对话</div>
+          <div class="block-more">全部 →</div>
+        </div>
+
+        <div class="msg">
+          <div class="msg-avatar">我</div>
+          <div class="msg-bubble">
+            <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="10" filter="url(#sketch3)"/></svg></div>
+            <div class="msg-who">你</div>
+            老师，二次函数的顶点式和一般式怎么互相转换？我总是算错。
+          </div>
+        </div>
+
+        <div class="msg">
+          <div class="msg-avatar">✦</div>
+          <div class="msg-bubble">
+            <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="10" filter="url(#sketch)"/></svg></div>
+            <div class="msg-who">启智 AI</div>
+            这是个高频易错点！核心是<strong>配方法</strong>。一般式 y=ax²+bx+c 转顶点式，关键是把 x² 项和 x 项凑成完全平方。我们从一道具体题开始拆解，一步步来…
+          </div>
+        </div>
+
+        <div class="msg">
+          <div class="msg-avatar">我</div>
+          <div class="msg-bubble">
+            <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="10" filter="url(#sketch2)"/></svg></div>
+            <div class="msg-who">你</div>
+            好的，比如 y=2x²-8x+5？
+          </div>
+        </div>
+
+        <div class="msg">
+          <div class="msg-avatar">✦</div>
+          <div class="msg-bubble">
+            <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="10" filter="url(#sketch3)"/></svg></div>
+            <div class="msg-who">启智 AI</div>
+            先提系数 2：y=2(x²-4x)+5，再配方 x²-4x=(x-2)²-4，代入得 y=2(x-2)²-3。顶点 (2,-3)。你来试一道？
+          </div>
+        </div>
+      </div>
+
+      <!-- 右列 -->
+      <div style="display:flex;flex-direction:column;gap:22px;">
+        <div class="block">
+          <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="12" filter="url(#sketch)"/></svg></div>
+          <div class="block-head">
+            <div class="block-title">各科学习进度</div>
+          </div>
+
+          <div class="prog">
+            <div class="prog-top"><span class="n">数学 · 二次函数</span><span class="v">72%</span></div>
+            <div class="prog-track"><svg preserveAspectRatio="none"><rect x="0" y="2" width="100%" height="5" rx="3" fill="none" stroke="#1a1814" stroke-width="1.3" opacity="0.35" filter="url(#sketch)"/><rect x="0" y="2" width="72%" height="5" rx="3" fill="#1a1814" stroke="none" filter="url(#sketch2)"/></svg></div>
+          </div>
+          <div class="prog">
+            <div class="prog-top"><span class="n">英语 · 时态专项</span><span class="v">85%</span></div>
+            <div class="prog-track"><svg preserveAspectRatio="none"><rect x="0" y="2" width="100%" height="5" rx="3" fill="none" stroke="#1a1814" stroke-width="1.3" opacity="0.35" filter="url(#sketch2)"/><rect x="0" y="2" width="85%" height="5" rx="3" fill="#1a1814" stroke="none" filter="url(#sketch3)"/></svg></div>
+          </div>
+          <div class="prog">
+            <div class="prog-top"><span class="n">物理 · 力学基础</span><span class="v">58%</span></div>
+            <div class="prog-track"><svg preserveAspectRatio="none"><rect x="0" y="2" width="100%" height="5" rx="3" fill="none" stroke="#1a1814" stroke-width="1.3" opacity="0.35" filter="url(#sketch3)"/><rect x="0" y="2" width="58%" height="5" rx="3" fill="#1a1814" stroke="none" filter="url(#sketch)"/></svg></div>
+          </div>
+          <div class="prog">
+            <div class="prog-top"><span class="n">化学 · 化学方程式</span><span class="v">91%</span></div>
+            <div class="prog-track"><svg preserveAspectRatio="none"><rect x="0" y="2" width="100%" height="5" rx="3" fill="none" stroke="#1a1814" stroke-width="1.3" opacity="0.35" filter="url(#sketch)"/><rect x="0" y="2" width="91%" height="5" rx="3" fill="#1a1814" stroke="none" filter="url(#sketch2)"/></svg></div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="frame"><svg preserveAspectRatio="none"><rect x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="12" filter="url(#sketch3)"/></svg></div>
+          <div class="block-head">
+            <div class="block-title">近 7 天学习时长</div>
+          </div>
+          <div class="bars">
+            <div class="b" style="height:45%"><span class="tip">1.2h</span></div>
+            <div class="b" style="height:70%"><span class="tip">1.8h</span></div>
+            <div class="b" style="height:55%"><span class="tip">1.4h</span></div>
+            <div class="b" style="height:85%"><span class="tip">2.2h</span></div>
+            <div class="b" style="height:60%"><span class="tip">1.5h</span></div>
+            <div class="b" style="height:95%"><span class="tip">2.5h</span></div>
+            <div class="b" style="height:40%"><span class="tip">1.0h</span></div>
+          </div>
+          <div class="bar-labels">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="foot">启智 AI 学习助手 · 让每一次学习都有方向</div>
+
+</body>
+</html>

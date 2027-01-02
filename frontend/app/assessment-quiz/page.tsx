@@ -6,7 +6,6 @@ import { motion } from 'framer-motion';
 import { useAuthStore } from '@/stores';
 import api from '@/lib/api';
 import { CheckCircle, ArrowRight, Loader2 } from 'lucide-react';
-import ThemeToggle from '@/components/shared/ThemeToggle';
 
 interface Question {
   id: number;
@@ -204,7 +203,7 @@ export default function AssessmentQuizPage() {
   return (
     <div className="min-h-screen bg-[var(--bg)] py-8 px-4">
       <div className="fixed top-5 right-5 z-50">
-        <ThemeToggle />
+
       </div>
       <div className="max-w-2xl mx-auto">
         {/* Header */}

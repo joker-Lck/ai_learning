@@ -5,7 +5,6 @@ import { appNavigate } from '@/lib/app-nav';
 import UserSession from '@/lib/user-session';
 import { LogIn, LogOut, Settings2, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import ThemeToggle from '@/components/shared/ThemeToggle';
 
 export default function FloatingMenu() {
   const { user, logout } = useAuthStore();
@@ -57,7 +56,6 @@ export default function FloatingMenu() {
       </div>
 
       {/* 昼夜切换 */}
-      <ThemeToggle />
 
       {/* 用户状态 */}
       {loggedIn ? (

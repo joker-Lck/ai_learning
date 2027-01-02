@@ -48,7 +48,7 @@ class StudentDataService:
             sql = """
                 INSERT INTO course_schedules (user_id, semester, courses)
                 VALUES (?, ?, ?)
-                ON CONFLICT(user_id, semester) DO UPDATE SET courses = excluded.courses, updated_at = CURRENT_TIMESTAMP
+                ON DUPLICATE KEY UPDATE courses = VALUES(courses), updated_at = CURRENT_TIMESTAMP
             """
             profile_db.cursor.execute(sql, (user_id, semester, json.dumps(courses, ensure_ascii=False)))
             profile_db.conn.commit()
@@ -109,7 +109,7 @@ class StudentDataService:
                      VALUES (?, ?, ?, ?, ?, ?)"""
             for g in grades:
                 profile_db.cursor.execute(sql, (
-                    user_id, semester, g['course_name'],
+                    user_id, semester, g.get('course_name') or g.get('subject') or '',
                     g.get('score'), g.get('credits'), g.get('grade_type', 'overall')
                 ))
             profile_db.conn.commit()

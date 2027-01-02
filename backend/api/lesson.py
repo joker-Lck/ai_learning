@@ -85,6 +85,8 @@ def export_pptx(input_data: dict):
     """
     ppt_content = input_data.get("ppt_content", {})
     style = input_data.get("style", "modern")
+    if not isinstance(ppt_content, dict):
+        return BaseResponse(success=False, message="ppt_content 需为对象：{\"slides\": [...]}")
     result = pptx_export_service.export(ppt_content, style=style)
     return BaseResponse(
         success=result["success"],

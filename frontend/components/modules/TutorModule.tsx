@@ -114,7 +114,7 @@ export default memo(function TutorModule({
   }, [transcript, isListening]);
   return (
     <div className="flex flex-col gap-2 sm:gap-4 overflow-x-hidden w-full max-w-full">
-      <h3 className="text-lg sm:text-2xl font-bold text-white">智能辅导</h3>
+      <h3 className="text-base sm:text-lg font-bold text-white">智能辅导</h3>
 
       {/* 聊天区：手机上占满可视高度，输入紧贴其下 */}
       <div className="flex-1 min-h-[52vh] max-h-[58vh] sm:min-h-[56vh] sm:max-h-[64vh] overflow-y-auto overflow-x-hidden px-1 sm:px-3 py-2 space-y-2.5 sm:space-y-4">
