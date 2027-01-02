@@ -47,18 +47,8 @@
       transparent 33px,
       rgba(26, 24, 20, 0.065) 33px,
       rgba(26, 24, 20, 0.065) 34px
-    ),
-    /* 左侧装订边线 */
-    linear-gradient(
-      to right,
-      transparent 0px,
-      transparent 46px,
-      rgba(26, 24, 20, 0.16) 46px,
-      rgba(26, 24, 20, 0.16) 47px,
-      transparent 47px
     );
-  background-size: 190px, 100% 34px, 100% 100%;
-  background-attachment: fixed;
+  background-size: 190px, 100% 34px;
 }
 @tailwind base;
 @tailwind components;
@@ -152,7 +142,6 @@ body {
       rgba(26, 24, 20, 0.065) 34px
     );
   background-size: 190px, 100% 34px;
-  background-attachment: fixed;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

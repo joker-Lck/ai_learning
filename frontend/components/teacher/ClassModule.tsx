@@ -7,6 +7,7 @@ import {
   Lock, Unlock, Settings, UserPlus, CheckCircle, AlertTriangle,
 } from 'lucide-react';
 import api from '@/lib/api';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 /* ═══════════════════════════════════════════
    班级管理 — 创建 / 邀请码 / 学生名单 / 移除
@@ -88,7 +89,7 @@ export default function ClassModule() {
 
       {/* 班级列表 */}
       {loading ? (
-        <div className="text-white/30 text-sm py-12 text-center">加载中...</div>
+        <PaperLoader label="加载中" />
       ) : classes.length === 0 && !showCreate ? (
         <div className="text-center py-16">
           <Users className="w-12 h-12 text-white/10 mx-auto mb-3" />
@@ -391,7 +392,7 @@ function ClassDetail({ classData, onBack, onToast }: {
         </div>
 
         {loading ? (
-          <div className="text-white/30 text-sm py-8 text-center">加载中...</div>
+          <PaperLoader label="加载中" />
         ) : students.length === 0 ? (
           <div className="text-white/30 text-sm py-8 text-center">
             暂无学生，分享邀请码让学生加入

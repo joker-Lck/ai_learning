@@ -7,6 +7,7 @@ import {
   ClipboardList, CalendarClock, Plus, X, CheckCircle2, AlertCircle,
 } from 'lucide-react';
 import api from '@/lib/api';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 /* ─── 类型 ─── */
 interface PaperQuestion {
@@ -948,7 +949,7 @@ export default function ExamPaperView() {
           <p className="text-white/30 text-sm mb-6">管理已保存的试卷，支持编辑、导出、发布与删除</p>
 
           {papersLoading ? (
-            <div className="text-white/30 text-sm py-12 text-center">加载中...</div>
+            <PaperLoader label="加载中" />
           ) : papers.length === 0 ? (
             <EmptyState icon={FileText} title="暂无试卷" desc="去「生成试卷」创建第一份试卷吧" />
           ) : (
@@ -1031,7 +1032,7 @@ export default function ExamPaperView() {
           <p className="text-white/30 text-sm mb-6">查看已发布试卷的提交与批改进度，可手动截止</p>
 
           {assignLoading ? (
-            <div className="text-white/30 text-sm py-12 text-center">加载中...</div>
+            <PaperLoader label="加载中" />
           ) : assignments.length === 0 ? (
             <EmptyState
               icon={CalendarClock}

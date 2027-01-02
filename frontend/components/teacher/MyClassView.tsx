@@ -7,6 +7,7 @@ import {
   GraduationCap, School,
 } from 'lucide-react';
 import api from '@/lib/api';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 /* ═══════════════════════════════════════════
    我的班级 — 学生侧：加入 / 查看 / 退出
@@ -130,7 +131,7 @@ export default function MyClassView() {
         </div>
 
         {loading ? (
-          <div className="text-white/30 text-sm py-8 text-center">加载中...</div>
+          <PaperLoader label="加载中" />
         ) : classes.length === 0 ? (
           <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] py-12 text-center">
             <Users className="w-10 h-10 text-white/10 mx-auto mb-3" />

@@ -22,9 +22,9 @@ import PaperScene from './shared/PaperScene';
 
 // 模块覆盖层动画
 const overlayVariants = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 10 },
   visible: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: 16 },
+  exit: { opacity: 0, y: 8 },
 };
 
 export default function DashboardContent() {
@@ -155,7 +155,7 @@ export default function DashboardContent() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0 z-30 overflow-y-auto paper-bg"
             style={{ background: 'var(--bg)' }}
           >
@@ -185,7 +185,7 @@ export default function DashboardContent() {
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.06, duration: 0.3 }}
+                transition={{ duration: 0.14 }}
                 className="relative z-10"
               >
                 {renderModule()}

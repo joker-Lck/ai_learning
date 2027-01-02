@@ -7,16 +7,16 @@ export default function SketchDefs() {
     <svg width="0" height="0" style={{ position: 'absolute', pointerEvents: 'none' }} aria-hidden="true">
       <defs>
         <filter id="sk-a">
-          <feTurbulence type="turbulence" baseFrequency="0.028" numOctaves="3" seed="3" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G" />
+          <feTurbulence type="turbulence" baseFrequency="0.028" numOctaves="2" seed="3" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G" />
         </filter>
         <filter id="sk-b">
           <feTurbulence type="turbulence" baseFrequency="0.04" numOctaves="2" seed="8" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G" />
         </filter>
         <filter id="sk-f">
-          <feTurbulence type="turbulence" baseFrequency="0.035" numOctaves="3" seed="14" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.7" xChannelSelector="R" yChannelSelector="G" />
+          <feTurbulence type="turbulence" baseFrequency="0.035" numOctaves="2" seed="14" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.2" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
     </svg>

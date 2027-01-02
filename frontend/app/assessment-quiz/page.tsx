@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useAuthStore } from '@/stores';
 import api from '@/lib/api';
 import { CheckCircle, ArrowRight, Loader2 } from 'lucide-react';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 interface Question {
   id: number;
@@ -118,7 +119,7 @@ export default function AssessmentQuizPage() {
     return (
       <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-8 h-8 text-purple-400 animate-spin mx-auto mb-4" />
+          <PaperLoader />
           <p className="text-white/40 text-sm">加载评估题目...</p>
         </div>
       </div>

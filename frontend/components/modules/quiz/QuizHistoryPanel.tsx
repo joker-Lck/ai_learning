@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import type { QuizSession } from '../types';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 export default function QuizHistoryPanel() {
   const [sessions, setSessions] = useState<QuizSession[]>([]);
@@ -76,7 +77,7 @@ export default function QuizHistoryPanel() {
   }
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64"><div className="text-white/30 text-sm">加载中...</div></div>;
+    return <div className="flex items-center justify-center h-64"><PaperLoader label="加载中" /></div>;
   }
 
   if (sessions.length === 0) {

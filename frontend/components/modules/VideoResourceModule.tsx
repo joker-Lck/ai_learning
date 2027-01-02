@@ -5,6 +5,7 @@ import { Search, Play, Eye, ThumbsUp, Clock, ExternalLink, Loader2, Filter, Chev
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '@/lib/api';
 import UserSession from '@/lib/user-session';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 interface BilibiliVideo {
   bvid: string;
@@ -468,7 +469,7 @@ export default function VideoResourceModule() {
       {/* 加载状态 */}
       {loading && (
         <div className="flex flex-col items-center justify-center py-16 space-y-4">
-          <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+          <PaperLoader />
           <p className="text-sm text-white/40">正在搜索视频资源...</p>
         </div>
       )}
@@ -566,7 +567,7 @@ export default function VideoResourceModule() {
 
             {recommendLoading ? (
               <div className="flex flex-col items-center justify-center py-16 space-y-4">
-                <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+                <PaperLoader />
                 <p className="text-sm text-white/40">加载推荐视频...</p>
               </div>
             ) : videos.length > 0 ? (

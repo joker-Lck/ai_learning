@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Users, GraduationCap, BarChart3, BookOpen, ClipboardCheck, TrendingUp } from 'lucide-react';
 import api from '@/lib/api';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 export default function ClassAnalyticsView() {
   const [classes, setClasses] = useState<any[]>([]);
@@ -58,7 +59,7 @@ export default function ClassAnalyticsView() {
     totalStudyHours: Math.round(briefsList.reduce((s: number, b: any) => s + (b.study_seconds || 0), 0) / 3600 * 10) / 10,
   };
 
-  if (loading) return <div className="text-white/30 text-sm py-16 text-center">加载中...</div>;
+  if (loading) return <PaperLoader label="加载中" />;
 
   if (classes.length === 0) {
     return (

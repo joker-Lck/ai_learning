@@ -5,6 +5,7 @@ import { Search, BookOpen, ExternalLink, Loader2, Filter, ChevronLeft, ChevronRi
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '@/lib/api';
 import UserSession from '@/lib/user-session';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 interface Book {
   title: string;
@@ -393,7 +394,7 @@ export default function BookResourceModule() {
       {/* 加载状态 */}
       {loading && (
         <div className="flex flex-col items-center justify-center py-16 space-y-4">
-          <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+          <PaperLoader />
           <p className="text-sm text-white/40">正在搜索图书资源...</p>
         </div>
       )}
@@ -476,7 +477,7 @@ export default function BookResourceModule() {
 
             {recommendLoading ? (
               <div className="flex flex-col items-center justify-center py-16 space-y-4">
-                <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+                <PaperLoader />
                 <p className="text-sm text-white/40">加载推荐图书...</p>
               </div>
             ) : books.length > 0 ? (

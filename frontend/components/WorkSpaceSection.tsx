@@ -24,6 +24,7 @@ import api from '@/lib/api';
 import UserSession from '@/lib/user-session';
 import { getCurrentUiVersion } from '@/lib/ota-update';
 import { appNavigate } from '@/lib/app-nav';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 interface WorkSpaceSectionProps {
   onNavigateModule: (moduleId: ModuleType, ctx?: NavigationContext) => void;
@@ -358,13 +359,13 @@ function Header({ profile, stats, onMenu }: { profile: ProfileData | null; stats
     <header className="mb-8">
       {/* 顶栏：字标 + 工具区 */}
       <div className="flex items-center justify-between gap-4 pb-5 mb-8" style={{ borderBottom: '1.5px solid var(--ink)' }}>
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-4 min-w-0">
           <button
             type="button"
             onClick={onMenu}
             aria-label="打开菜单"
-            className="lg:hidden flex flex-col items-center justify-center gap-[5px] w-10 h-10 rounded-full border-2 flex-shrink-0"
-            style={{ borderColor: '#1a1814' }}
+            className="lg:hidden flex flex-col items-center justify-center gap-[4px] w-9 h-9 rounded-full flex-shrink-0"
+            style={{ border: '1.6px solid #1a1814' }}
           >
             <span className="block w-[18px] h-[2.2px] rounded-full" style={{ background: '#1a1814' }} />
             <span className="block w-[18px] h-[2.2px] rounded-full" style={{ background: '#1a1814' }} />
@@ -754,8 +755,7 @@ export default memo(function WorkSpaceSection({ onNavigateModule, activeModule }
     return (
       <div className="flex min-h-screen bg-[var(--bg)] items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
-          <span className="text-sm text-white/30">加载工作台数据...</span>
+          <PaperLoader label="加载工作台数据" />
         </div>
       </div>
     );

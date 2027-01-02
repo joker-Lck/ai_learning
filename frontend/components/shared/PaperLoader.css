@@ -1,0 +1,63 @@
+/* 纸感加载动画 —— 纯 CSS，无 JS 动画负担 */
+.paper-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 40px 20px;
+  min-height: 220px;
+}
+.pl-stage { width: 220px; height: 120px; }
+.pl-svg { width: 100%; height: 100%; overflow: visible; }
+
+.pl-label {
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(26, 24, 20, 0.5);
+  margin: 0;
+}
+
+/* 掉落硬币：错峰循环，分别落向两摞顶与中间 */
+.pl-coin {
+  animation: pl-drop 1.7s cubic-bezier(0.36, 0.02, 0.6, 0.98) infinite;
+  opacity: 0;
+}
+.pl-coin-1 { --x: 52px; --dx: 18px; animation-delay: 0s; }
+.pl-coin-2 { --x: 130px; --dx: 20px; animation-delay: 0.55s; }
+.pl-coin-3 { --x: 95px; --dx: 15px; animation-delay: 1.1s; }
+
+@keyframes pl-drop {
+  0%   { transform: translate(var(--x), -46px) rotate(-24deg); opacity: 0; }
+  18%  { transform: translate(calc(var(--x) + var(--dx) * 0.45), 10px) rotate(6deg); opacity: 1; }
+  55%  { transform: translate(calc(var(--x) + var(--dx)), 58px) rotate(6deg); opacity: 1; }
+  78%  { transform: translate(calc(var(--x) + var(--dx)), 52px) rotate(1deg); opacity: 1; }
+  100% { transform: translate(calc(var(--x) + var(--dx)), 52px) rotate(1deg); opacity: 0; }
+}
+
+/* 行内三点（按钮/卡片内） */
+.paper-loader-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.paper-loader-compact .plc-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: plc-blink 1.05s ease-in-out infinite;
+}
+.paper-loader-compact .plc-dot:nth-child(2) { animation-delay: 0.18s; }
+.paper-loader-compact .plc-dot:nth-child(3) { animation-delay: 0.36s; }
+@keyframes plc-blink {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-coin, .paper-loader-compact .plc-dot { animation: none; opacity: 0.7; }
+}

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 import { syncOnEnter, addReviewItem } from '@/lib/sync';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 type Kind = 'board' | 'handout' | 'notes' | 'wrong_question';
 
@@ -326,7 +327,7 @@ export default function CapturePage() {
             )}
             {busy && (
               <div className="text-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3" style={{ color: 'var(--accent)' }} />
+                <PaperLoader />
                 <p className="text-xs" style={{ color: 'var(--ink-3)' }}>
                   正在识别图片内容并整理成知识…
                 </p>

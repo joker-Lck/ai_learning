@@ -8,6 +8,7 @@ import {
   GraduationCap, Eye,
 } from 'lucide-react';
 import api from '@/lib/api';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 interface StudentRow {
   id: number;
@@ -103,7 +104,7 @@ export default function StudentMonitorView() {
 
         {/* 学生卡片列表 */}
         {loading ? (
-          <div className="text-white/30 text-sm py-16 text-center">加载中...</div>
+          <PaperLoader label="加载中" />
         ) : filtered.length === 0 ? (
           <div className="text-white/30 text-sm py-16 text-center">
             暂无学生数据。学生通过邀请码加入班级后可在此查看。
@@ -198,7 +199,7 @@ export default function StudentMonitorView() {
       {/* 详情内容 */}
       <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-6 min-h-[300px]">
         {detailLoading ? (
-          <div className="text-white/30 text-sm py-12 text-center">加载中...</div>
+          <PaperLoader label="加载中" />
         ) : (
           <DetailContent tab={detailTab} data={studentDetail} studentId={selectedStudent.id} />
         )}

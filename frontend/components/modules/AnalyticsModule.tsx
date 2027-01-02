@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 type AnalyticsTab = 'overview' | 'subjects' | 'quiz' | 'knowledge' | 'report';
 
@@ -73,7 +74,7 @@ export default function AnalyticsModule() {
           </div>
           <h2 className="text-lg font-semibold text-white">学情分析</h2>
         </div>
-        <div className="flex-1 flex items-center justify-center"><div className="text-white/30 text-sm">加载中...</div></div>
+        <div className="flex-1 flex items-center justify-center"><PaperLoader label="加载中" /></div>
       </div>
     );
   }

@@ -16,6 +16,7 @@ import { computeRadarData, type RadarDimension } from '@/lib/radar';
 import UserSession from '@/lib/user-session';
 import MyClassView from '@/components/teacher/MyClassView';
 import ClassAssignmentsView from '@/components/teacher/ClassAssignmentsView';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 interface ProfileModuleProps {
   currentStep: number;
@@ -505,7 +506,7 @@ function ProfileTabContent(props: ProfileModuleProps) {
   return (
     <div className="space-y-5">
       {profileLoading && (
-        <div className="text-center py-4 text-white/30 text-sm">加载中...</div>
+        <PaperLoader label="加载中" />
       )}
       {/* 雷达图 - 直接展示在卡片页面顶部 */}
       <ProfileRadarChart profileData={profileData} />

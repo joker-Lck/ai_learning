@@ -7,6 +7,7 @@ import {
   ChevronDown, AlertTriangle,
 } from 'lucide-react';
 import api from '@/lib/api';
+import PaperLoader from '@/components/shared/PaperLoader';
 
 /* ── 学生选择器 ── */
 function StudentSelector({
@@ -66,7 +67,7 @@ function EmptyState({ icon: Icon, title, desc }: { icon: any; title: string; des
 }
 
 function Loading() {
-  return <div className="text-white/30 text-sm py-12 text-center">加载中...</div>;
+  return <PaperLoader label="加载中" />;
 }
 
 /* ═══════════════════════════════════════════
